@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+
+mountpoint -q /srv/music || exit 0
+fstrim -v /srv/music 2>&1 | logger -t fstrim

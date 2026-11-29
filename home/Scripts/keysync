@@ -1,0 +1,48 @@
+#!/bin/bash
+set -euo pipefail
+
+host=mango
+dirs=(.keys .config/otp)
+opts=(-a --delete)
+
+usage() {
+	cat <<USAGE
+usage: keysync [OPTION]...
+
+  -n          dry run, itemize the changes without making them
+      --help  display this help and exit
+
+the destination host is $host
+USAGE
+}
+
+for arg; do
+	case $arg in
+	-n)
+		opts+=(-n -i)
+		;;
+	--help)
+		usage
+		exit 0
+		;;
+	-*)
+		printf "keysync: unknown option '%s'\n" "$arg" >&2
+		usage >&2
+		exit 2
+		;;
+	*)
+		printf "keysync: extra operand '%s'\n" "$arg" >&2
+		usage >&2
+		exit 2
+		;;
+	esac
+done
+
+for d in "${dirs[@]}"; do
+	src=${HOME:?HOME is empty}/$d
+	if [[ ! -d $src ]]; then
+		printf 'keysync: %s: No such file or directory\n' "$src" >&2
+		exit 1
+	fi
+	rsync "${opts[@]}" "$src/" "$host:$d/"
+done

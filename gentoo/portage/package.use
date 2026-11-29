@@ -1,8 +1,21 @@
 media-video/pipewire                 -ffmpeg pipewire-alsa sound-server bluetooth
+dev-libs/appstream                   -introspection
+dev-libs/appstream-glib              -introspection
+net-libs/libsoup                     -introspection -brotli
+net-libs/libproxy                    -introspection
+net-libs/glib-networking             -libproxy -gnome
+dev-util/ostree                      -soup
+net-misc/socat                       -readline
+x11-libs/gtk+                        X
+sys-libs/libseccomp                  python
+media-libs/libsdl3                   opengl
+media-libs/libsdl2                   gles2
+app-text/xmlto                       text
 net-wireless/bluez                   -mesh -obex -udev
 media-libs/libheif                   x265 gdk-pixbuf
 dev-qt/qtbase                        opengl
 sys-devel/gcc                        graphite vtv
+dev-lang/python                      tk
 llvm-runtimes/clang-runtime          -sanitize
 app-admin/doas                       persist
 media-video/ffmpeg                   zimg x265 svt-av1 lame opus
@@ -12,7 +25,7 @@ media-fonts/noto                     -extra
 app-misc/fastfetch                   drm elf
 app-emulation/qemu                   -oss -pulseaudio -vnc -png -jpeg
 net-misc/aria2                       adns bittorrent
-www-client/firefox                   system-png system-pipewire eme-free hwaccel openh264 wasm-sandbox
+www-client/firefox                   system-png system-pipewire eme-free hwaccel openh264 wasm-sandbox 
 media-libs/libpng                    apng
 sys-apps/busybox                     -pam static
 virtual/libcrypt                     static-libs
@@ -32,7 +45,7 @@ x11-libs/libxkbcommon                X
 sys-apps/dbus                        X elogind
 media-libs/mesa                      X
 media-libs/libepoxy                  X
-gui-wm/sway                          X
+gui-wm/sway                          X -swaybar -swaynag
 gui-libs/wlroots                     X lcms
 x11-base/xwayland                    libei
 media-libs/freetype                  harfbuzz
@@ -51,7 +64,8 @@ sys-apps/smartmontools               -daemon
 sys-fs/btrfs-progs                   -man
 sys-auth/elogind                     -pam -policykit
 games-util/gamemode                  elogind
-app-crypt/gcr                        gtk
+media-libs/sdl2-image                jpeg png
+sys-libs/libcap                      static-libs
 
 media-libs/fontconfig                abi_x86_32
 sys-libs/libudev-compat              abi_x86_32

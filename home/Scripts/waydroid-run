@@ -1,0 +1,34 @@
+#!/bin/bash
+set -u
+WD=/usr/bin/waydroid
+LOG=$(mktemp -t waydroid-session.XXXXXX)
+
+cleanup() {
+    trap - EXIT INT TERM HUP
+    echo "Stopping Waydroid..."
+    "$WD" session stop 2>/dev/null
+    doas "$WD" container stop 2>/dev/null
+    wait 2>/dev/null
+    rm -f "$LOG"
+}
+trap cleanup EXIT INT TERM HUP
+
+doas "$WD" container start &
+
+for _ in $(seq 30); do
+    dbus-send --system --print-reply --dest=org.freedesktop.DBus \
+        /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner \
+        string:id.waydro.Container 2>/dev/null | grep -q 'true' && break
+    sleep 1
+done
+
+"$WD" session start >"$LOG" 2>&1 &
+SPID=$!
+until grep -q 'is ready' "$LOG"; do
+    kill -0 "$SPID" 2>/dev/null || { cat "$LOG"; exit 1; }
+    sleep 1
+done
+
+"$WD" show-full-ui &
+echo "Waydroid running. Ctrl+C here to shut it all down."
+wait "$SPID"

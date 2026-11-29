@@ -1,0 +1,12 @@
+#!/bin/sh
+
+exec mpv \
+    --vo=sixel \
+    --vo-sixel-buffered=yes \
+    --vo-sixel-fixedpalette=no \
+    --vo-sixel-reqcolors=256 \
+    --vo-sixel-dither=atkinson \
+    --profile=sw-fast \
+    --hwdec=vaapi-copy \
+    --really-quiet \
+    "$@"

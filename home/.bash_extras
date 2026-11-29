@@ -1,0 +1,128 @@
+transcribe() (
+	model=${WHISPER_MODEL:-/usr/local/share/whisper/models/ggml-large-v3-turbo.bin}
+	files=()
+	wargs=()
+	clean=0
+	has_model=0
+
+	while (($#)); do
+		arg=$1
+		shift
+		case $arg in
+		--)
+			wargs=("$@")
+			break
+			;;
+		-c | --clean) clean=1 ;;
+		*) files+=("$arg") ;;
+		esac
+	done
+
+	if ((!${#files[@]})); then
+		printf '%s\n' "usage: transcribe [OPTION]... FILE... [-- WHISPER_ARGS]" "" \
+			"  -c, --clean  strip the [START --> END] timestamp prefix from each line" >&2
+		return 2
+	fi
+
+	for arg in "${wargs[@]}"; do
+		case $arg in
+		-otxt | -ovtt | -osrt | -olrc | -owts | -ocsv | -oj | -ojf | -of | --output-*)
+			printf '%s\n' "transcribe: '$arg' would write a file; output goes to stdout only, redirect it instead" >&2
+			return 2
+			;;
+		-m | --model) has_model=1 ;;
+		esac
+	done
+
+	for cmd in ffmpeg ffprobe whisper-cli; do
+		type -P "$cmd" >/dev/null || {
+			printf '%s\n' "transcribe: $cmd not found in PATH" >&2
+			return 127
+		}
+	done
+
+	margs=()
+	if ((!has_model)); then
+		[[ -r $model ]] || {
+			printf '%s\n' "transcribe: model not found: $model" >&2
+			return 1
+		}
+		margs=(-m "$model")
+	fi
+
+	sedargs=(-e '/./,$!d')
+	((clean)) && sedargs+=(-e 's/^\[[0-9:.]* --> [0-9:.]*\] *//')
+
+	tmp=$(mktemp -t transcribe.XXXXXX.wav) || return 1
+	errlog=$(mktemp -t transcribe.XXXXXX.log) || {
+		rm -f -- "${tmp:?tmp is empty}"
+		return 1
+	}
+	trap 'rm -f -- "${tmp:?tmp is empty}" "${errlog:?errlog is empty}"' EXIT
+
+	local -A p
+	rc=0
+	n=0
+	for f in "${files[@]}"; do
+		if ((${#files[@]} > 1)); then
+			((n++)) && echo
+			printf '%s\n' "==> $f"
+		fi
+
+		if [[ ! -f $f || ! -r $f ]]; then
+			printf '%s\n' "transcribe: can't read: $f" >&2
+			rc=1
+			continue
+		fi
+		src=$f
+		[[ $src == /* ]] || src=$PWD/$src
+
+		p=()
+		while IFS='=' read -r key val; do
+			[[ -n $key ]] && p[$key]=$val
+		done < <(ffprobe -v error -select_streams a:0 \
+			-show_entries stream=codec_name,sample_rate,channels:format=format_name \
+			-of default=noprint_wrappers=1 "$src" 2>/dev/null)
+
+		if [[ -z ${p[codec_name]-} ]]; then
+			printf '%s\n' "transcribe: no audio stream in: $f" >&2
+			rc=1
+			continue
+		fi
+
+		if [[ ${p[format_name]-} == wav && ${p[codec_name]} == pcm_s16le &&
+			${p[sample_rate]-} == 16000 && ${p[channels]-} == 1 ]]; then
+			wav=$src
+		elif ffmpeg -nostdin -hide_banner -loglevel error -y -i "$src" \
+			-map 0:a:0 -ar 16000 -ac 1 -c:a pcm_s16le "$tmp" 2>"$errlog"; then
+			wav=$tmp
+		else
+			printf '%s\n' "transcribe: ffmpeg failed on: $f" >&2
+			cat -- "$errlog" >&2
+			rc=1
+			continue
+		fi
+
+		whisper-cli -np "${margs[@]}" -f "$wav" "${wargs[@]}" 2>"$errlog" | sed -u "${sedargs[@]}"
+		if ((PIPESTATUS[0])); then
+			printf '%s\n' "transcribe: whisper-cli failed on: $f" >&2
+			cat -- "$errlog" >&2
+			rc=1
+		fi
+	done
+
+	return "$rc"
+)
+
+2fa() {
+	local now=$EPOCHSECONDS code
+	code=$(oathtool --totp -b --now=@"$now" - <~/.config/otp/"$1") || return
+	printf '%s\n' "code: $code" "expires: $((30 - now % 30))s"
+}
+
+_2fa() {
+	local dir=~/.config/otp
+	compgen -V COMPREPLY -f -- "$dir/$2"
+	COMPREPLY=("${COMPREPLY[@]#"$dir/"}")
+}
+complete -F _2fa 2fa

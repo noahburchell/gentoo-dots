@@ -1,0 +1,13 @@
+Include "/etc/ssh/sshd_config.d/*.conf"
+AddressFamily inet
+
+PermitRootLogin prohibit-password
+StrictModes yes
+MaxAuthTries 1
+
+PubkeyAuthentication yes
+
+PasswordAuthentication no
+PermitEmptyPasswords no
+
+KbdInteractiveAuthentication no

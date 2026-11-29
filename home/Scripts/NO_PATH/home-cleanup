@@ -1,0 +1,188 @@
+#!/bin/bash
+set -euo pipefail
+
+prog=${0##*/}
+h=${HOME:?HOME is empty}
+apply=0
+status=0
+
+paths=(
+	.config/KDE
+	.config/kde-xdg-terminals.list
+	.config/filetypesrc
+	.config/qBittorrent
+	.config/gphoto
+	.local/share/org.kde.syntax-highlighting
+	.local/share/color-schemes
+	.local/share/remoteview
+	.local/share/dbus-1/services/org.kde.kded6.service
+	.local/share/qBittorrent
+	.local/share/kwalletd
+	.local/share/icons/Bibata-Modern-Classic
+	.local/share/icons/AdwaitaCursors
+	.local/state/dolphinstaterc
+	.local/state/kiostaterc
+	.local/state/qBittorrentstaterc
+	.local/state/btop.log
+	.local/state/nhttp-cloudflare
+	.cache/kded6
+	.cache/kcmshell6
+	.cache/ksvg-elements
+	.cache/qBittorrent
+	.cache/QtLocation
+	.cache/typescript
+	Public/foot.ini
+	Sources/linux
+	Downloads/Win11_25H2_English_x64_v2.iso
+	Downloads/linux-7.3.tar.xz
+	Downloads/GE-Proton11-7-x86_64.tar.gz
+	Downloads/grml-full-2026.09-amd64.iso
+	Downloads/adwaita-fonts-51.0
+	Downloads/adwaita-fonts-51.0.tar.gz
+	Downloads/oldschool_pc_font_pack_v2.2_linux
+	Downloads/oldschool_pc_font_pack_v2.2_linux.zip
+)
+
+dups=(
+	Public/chimera-linux-x86_64-ROOTFS-20251220-full.tar.gz:Archives/distros/chimera
+	Public/derive81.iso:Archives/distros/derive
+	Public/exherbo-x86_64-pc-linux-gnu-gcc-current.tar.xz:Archives/distros/exherbo
+	Public/FreeBSD-15.1-RELEASE-amd64-memstick.img:Archives/distros/freebsd
+	Public/void-x86_64-ROOTFS-20250202.tar.xz:Archives/distros/void-glibc
+)
+
+empty=(
+	Misc
+	VTT
+)
+
+trash=$h/.local/share/Trash
+
+usage() {
+	cat <<EOF
+usage: $prog [OPTION]...
+
+  -a, --apply  remove the paths
+      --help   display this help and exit
+
+without --apply, list the paths and their sizes
+EOF
+}
+
+warn() {
+	printf '%s: warning: %s\n' "$prog" "$*" >&2
+}
+
+collect() {
+	local p pub arc
+
+	for p in "${paths[@]}"; do
+		if [[ -e $h/$p || -L $h/$p ]]; then
+			list+=("$h/$p")
+		fi
+	done
+
+	for p in "${dups[@]}"; do
+		pub=$h/${p%%:*}
+		arc=$h/${p#*:}/${pub##*/}
+		if [[ ! -e $pub ]]; then
+			continue
+		fi
+		if [[ ! -f $arc ]]; then
+			warn "$pub: no copy at $arc, skipping"
+			continue
+		fi
+		if ! cmp -s -- "$pub" "$arc"; then
+			warn "$pub: differs from $arc, skipping"
+			continue
+		fi
+		list+=("$pub")
+	done
+
+	for p in "${empty[@]}"; do
+		if [[ -d $h/$p ]]; then
+			dirs+=("$h/$p")
+		fi
+	done
+}
+
+show() {
+	local t=()
+
+	if [[ -d $trash ]]; then
+		t=("$trash")
+	fi
+	if (( ${#list[@]} + ${#dirs[@]} + ${#t[@]} == 0 )); then
+		printf 'nothing to remove\n'
+		return
+	fi
+	du -shc -- "${list[@]}" "${dirs[@]}" "${t[@]}"
+	printf 'nothing removed, use --apply to remove\n'
+}
+
+remove() {
+	local p d
+
+	for p in "${list[@]}"; do
+		if rm -rf -- "${p:?}"; then
+			printf 'removed %s\n' "$p"
+		else
+			status=1
+		fi
+	done
+
+	for p in "${dirs[@]}"; do
+		if rmdir -- "${p:?}"; then
+			printf 'removed %s\n' "$p"
+		else
+			status=1
+		fi
+	done
+
+	for d in files info expunged; do
+		if [[ -d ${trash:?}/$d ]]; then
+			find "${trash:?}/$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || status=1
+		fi
+	done
+	rm -f -- "${trash:?}/directorysizes" || status=1
+	printf 'emptied %s\n' "$trash"
+}
+
+for arg; do
+	case $arg in
+	-a | --apply)
+		apply=1
+		;;
+	--help)
+		usage
+		exit 0
+		;;
+	-*)
+		printf "%s: unknown option '%s'\n" "$prog" "$arg" >&2
+		usage >&2
+		exit 2
+		;;
+	*)
+		printf "%s: unexpected operand '%s'\n" "$prog" "$arg" >&2
+		usage >&2
+		exit 2
+		;;
+	esac
+done
+
+if (( EUID == 0 )); then
+	printf '%s: refusing to run as root, HOME is %s\n' "$prog" "$h" >&2
+	exit 1
+fi
+
+list=()
+dirs=()
+collect
+
+if (( apply )); then
+	remove
+else
+	show
+fi
+
+exit $status

@@ -14,6 +14,15 @@ games-util/steam-launcher            ~amd64
 games-util/game-device-udev-rules    ~amd64
 sys-libs/libudev-compat              ~amd64
 app-misc/keyd                        ~amd64
-dev-util/typescript-language-server  ~amd64
 media-libs/libaom                    ~amd64
 mail-mta/proton-mail-bridge          ~amd64
+gui-apps/wtype                       ~amd64
+app-editors/mg                       ~amd64
+app-misc/tty-clock                   ~amd64
+games-arcade/supertux                ~amd64
+media-sound/nusic                    **
+dev-python/gbinder                   ~amd64
+dev-libs/libglibutil                 ~amd64
+dev-libs/gbinder                     ~amd64
+app-containers/waydroid              ~amd64
+dev-libs/nspr                        ~amd64

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+W=${W:-2560}
+H=${H:-1440}
+SRC=${SRC:-.}
+OUT=${OUT:-out}
+YBIAS=${YBIAS:-0}
+JOBS=${JOBS:-$(nproc)}
+
+command -v ffmpeg >/dev/null || { echo "wallscale: ffmpeg not found" >&2; exit 1; }
+FILTERS=$(ffmpeg -hide_banner -filters 2>/dev/null || true)
+if grep -qw zscale <<<"$FILTERS"; then
+  ZIMG=1
+else
+  ZIMG=0
+  echo "wallscale: ffmpeg has no zimg; using the lutrgb gamma fallback" >&2
+  echo "           (emerge with USE=zimg for true sRGB + error-diffusion dither)" >&2
+fi
+
+AR="$W/$H"
+CW="if(gt(a,$AR),ih*$AR,iw)"
+CH="if(gt(a,$AR),ih,iw/($AR))"
+CX="(iw-ow)/2"
+CY="(ih-oh)/2+($YBIAS)"
+CROP="crop='$CW':'$CH':'$CX':'$CY'"
+
+if [ "$ZIMG" = 1 ]; then
+  VF="format=rgb48,$CROP,\
+zscale=tin=iec61966-2-1:t=linear:npl=100,\
+zscale=w=$W:h=$H:f=lanczos,\
+zscale=t=iec61966-2-1:d=error_diffusion,\
+format=rgb24"
+else
+  L="pow(val/65535\,2.2)*65535"
+  G="pow(val/65535\,1/2.2)*65535"
+  VF="format=rgb48,$CROP,\
+lutrgb=r='$L':g='$L':b='$L',\
+scale=$W:$H:flags=lanczos:sws_dither=ed,\
+lutrgb=r='$G':g='$G':b='$G',\
+format=rgb24"
+fi
+
+export VF OUT
+
+scale_one() {
+  local f=$1 base
+  base=$(basename "$f")
+  if ffmpeg -v error -nostdin -i "$f" -vf "$VF" \
+       -frames:v 1 -map_metadata -1 -y "$OUT/$base" 2>/tmp/wallscale.$$.err; then
+    printf '  ok   %s\n' "$base"
+  else
+    printf '  FAIL %s: %s\n' "$base" "$(head -1 /tmp/wallscale.$$.err)" >&2
+  fi
+  rm -f /tmp/wallscale.$$.err
+}
+export -f scale_one
+
+shopt -s nullglob nocaseglob
+files=("$SRC"/*.png "$SRC"/*.jpg "$SRC"/*.jpeg "$SRC"/*.webp)
+shopt -u nocaseglob
+[ ${#files[@]} -gt 0 ] || { echo "wallscale: no images in $SRC" >&2; exit 1; }
+
+mkdir -p "$OUT"
+echo "wallscale: ${#files[@]} image(s) -> ${W}x${H} in $OUT/ (${JOBS} jobs)"
+
+printf '%s\0' "${files[@]}" \
+  | xargs -0 -P "$JOBS" -I{} bash -c 'scale_one "$@"' _ {}
+
+if command -v oxipng >/dev/null; then
+  echo "wallscale: optimising..."
+  oxipng -q -o4 --strip safe "$OUT"/*.png 2>/dev/null || true
+fi
+
+echo "wallscale: done"

@@ -1,0 +1,342 @@
+#!/usr/bin/env bash
+
+set -uo pipefail
+
+BACKUP_ROOT="${HOME}/Backups"
+STAMP=$(date +%Y-%m-%d_%H-%M-%S)
+KREL=$(uname -r)
+KEEP=0
+QUIET=0
+ALLOW_ROOT=1
+TARGETS=()
+
+for arg in "$@"; do
+    case "$arg" in
+        gentoo|kernel|misc|all) TARGETS+=("$arg") ;;
+        --keep) KEEP=-1 ;;
+        --keep=*) KEEP="${arg#*=}" ;;
+        --quiet|-q) QUIET=1 ;;
+        --no-root) ALLOW_ROOT=0 ;;
+        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        [0-9]*) [[ $KEEP == -1 ]] && KEEP="$arg" || { echo "unexpected: $arg" >&2; exit 2; } ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+[[ $KEEP == -1 ]] && KEEP=0
+(( ${#TARGETS[@]} )) || TARGETS=(all)
+[[ " ${TARGETS[*]} " == *" all "* ]] && TARGETS=(gentoo kernel misc)
+
+say() { (( QUIET )) || printf '%s\n' "$*"; }
+
+rule() { printf '%s\n' "════════════════════════════════════════════════════════════════════"; }
+
+section() {
+    printf '\n\n'; rule; printf '  %s\n' "$*"; rule; printf '\n'
+}
+
+dump_file() {
+    local f=$1
+    printf '\n──── %s ' "$f"
+    printf '%.0s─' $(seq 1 $(( 60 > ${#f} ? 60 - ${#f} : 3 ))); printf '\n'
+    if [[ ! -e $f ]];   then printf '    [absent]\n';       return; fi
+    if [[ ! -r $f ]];   then printf '    [unreadable — needs root]\n'; return; fi
+    if [[ ! -s $f ]];   then printf '    [empty]\n';        return; fi
+    cat -- "$f"
+}
+
+dump_tree() {
+    local d=$1 depth=${2:-2}
+    if [[ ! -d $d ]]; then printf '\n──── %s\n    [absent]\n' "$d"; return; fi
+    local found=0 f
+    while IFS= read -r f; do found=1; dump_file "$f"; done \
+        < <(find "$d" -maxdepth "$depth" -type f 2>/dev/null | sort)
+    (( found )) || printf '\n──── %s\n    [no files]\n' "$d"
+}
+
+dump_cmd() {
+    local label=$1; shift
+    printf '\n──── $ %s\n' "$label"
+    if ! command -v "$1" >/dev/null 2>&1; then
+        printf '    [%s not installed]\n' "$1"; return
+    fi
+    local out rc
+    out=$( "$@" 2>&1 ); rc=$?
+    if (( rc != 0 )) && [[ -z $out ]]; then
+        printf '    [exit %d, no output]\n' "$rc"
+    else
+        printf '%s\n' "$out"
+        (( rc != 0 )) && printf '    [exit %d]\n' "$rc"
+    fi
+}
+
+PRIV=()
+setup_priv() {
+    (( ALLOW_ROOT )) || return 0
+    (( EUID == 0 )) && return 0
+    local esc
+    for esc in doas sudo; do
+        command -v "$esc" >/dev/null 2>&1 || continue
+        if [[ -t 0 ]]; then
+            PRIV=("$esc")
+        else
+            if "$esc" -n true 2>/dev/null; then PRIV=("$esc" -n); else return 0; fi
+        fi
+        return 0
+    done
+}
+
+dump_file_priv() {
+    local f=$1
+    printf '\n──── %s [priv] ' "$f"
+    printf '%.0s─' $(seq 1 $(( 60 > ${#f} ? 60 - ${#f} : 3 ))); printf '\n'
+    [[ -e $f ]] || { printf '    [absent]\n'; return; }
+    if [[ -r $f ]]; then cat -- "$f"; return; fi
+    (( ${#PRIV[@]} )) || { printf '    [unreadable — rerun as root, or drop --no-root]\n'; return; }
+    "${PRIV[@]}" cat -- "$f" 2>&1 || printf '    [privileged read failed]\n'
+}
+
+dump_cmd_priv() {
+    local label=$1; shift
+    command -v "$1" >/dev/null 2>&1 || { printf '\n──── $ %s\n    [%s not installed]\n' "$label" "$1"; return; }
+    if (( EUID == 0 )) || (( ${#PRIV[@]} == 0 )); then dump_cmd "$label" "$@"; return; fi
+    dump_cmd "$label (as ${PRIV[0]})" "${PRIV[@]}" "$@"
+}
+
+header() {
+    printf '# %s\n' "$1"
+    printf '# host      : %s\n' "$(hostname 2>/dev/null || echo '?')"
+    printf '# taken     : %s\n' "$(date -Is)"
+    printf '# kernel    : %s\n' "$(uname -r)"
+    printf '# script    : %s\n' "$(readlink -f "$0")"
+}
+
+prune() {
+    local dir=$1
+    (( KEEP > 0 )) || return 0
+    local -a old
+    mapfile -t old < <(find "$dir" -maxdepth 1 -type f -name '*.txt' -printf '%T@ %p\n' \
+                       2>/dev/null | sort -rn | cut -d' ' -f2- | tail -n +$(( KEEP + 1 )))
+    (( ${#old[@]} )) || return 0
+    rm -f -- "${old[@]}"
+    say "  pruned ${#old[@]} old snapshot(s) from ${dir/#$HOME/\~}"
+}
+
+finish() {
+    local out=$1 dir
+    dir=$(dirname "$out")
+    ln -sfn "$(basename "$out")" "${dir}/latest.txt"
+    prune "$dir"
+    say "  wrote ${out/#$HOME/\~}  ($(du -h "$out" | cut -f1), $(wc -l < "$out") lines)"
+}
+
+snapshot_gentoo() {
+    local dir="${BACKUP_ROOT}/Gentoo" out
+    mkdir -p "$dir"; out="${dir}/gentoo-${STAMP}.txt"
+    say "==> gentoo"
+
+    {
+        header "Gentoo system snapshot"
+
+        section "WORLD"
+        dump_file /var/lib/portage/world
+        dump_file /var/lib/portage/world_sets
+        dump_tree /etc/portage/sets 1
+
+        section "PROFILE & REPOS"
+        dump_cmd "eselect profile show" eselect profile show
+        dump_cmd "readlink -f /etc/portage/make.profile" readlink -f /etc/portage/make.profile
+        dump_cmd "eselect repository list -i" eselect repository list -i
+        dump_tree /etc/portage/repos.conf 2
+        dump_tree /etc/portage/binrepos.conf 2
+
+        section "PORTAGE CONFIG"
+        dump_file /etc/portage/make.conf
+        for p in package.use package.accept_keywords package.license \
+                 package.mask package.unmask package.env package.provided; do
+            if [[ -d /etc/portage/$p ]]; then dump_tree "/etc/portage/$p" 2
+            else dump_file "/etc/portage/$p"; fi
+        done
+        dump_tree /etc/portage/env 1
+        dump_tree /etc/portage/profile 2
+        dump_file /etc/portage/bashrc
+
+        section "TOOLCHAIN & ESELECT SLOTS"
+        dump_cmd "gcc-config -l"        gcc-config -l
+        dump_cmd "binutils-config -l"   binutils-config -l
+        dump_cmd "eselect kernel list"  eselect kernel list
+        dump_cmd "eselect rust list"    eselect rust list
+        dump_cmd "eselect python list"  eselect python list
+        dump_cmd "eselect java-vm list" eselect java-vm list
+
+        section "BOOT — LOADER ENTRIES"
+        dump_file /proc/cmdline
+        for b in /boot /efi /boot/efi; do
+            [[ -d $b/loader ]] || continue
+            dump_file "$b/loader/loader.conf"
+            dump_tree "$b/loader/entries" 1
+        done
+        dump_cmd "ls -l /boot" ls -l /boot
+        dump_cmd "efibootmgr -v" efibootmgr -v
+
+        section "INSTALLED PACKAGES (qlist -Iv)"
+        dump_cmd "qlist -Iv" qlist -Iv
+
+        section "INSTALLED PACKAGES WITH USE FLAGS (qlist -IUv)"
+        dump_cmd "qlist -IUv" qlist -IUv
+
+        section "EMERGE --INFO (fully expanded config)"
+        dump_cmd "emerge --info" env EMERGE_DEFAULT_OPTS= emerge --info
+    } > "$out"
+
+    finish "$out"
+}
+
+snapshot_kernel() {
+    local dir="${BACKUP_ROOT}/Kernel" out src
+    mkdir -p "$dir"; out="${dir}/${KREL}-${STAMP}.txt"
+    say "==> kernel"
+
+    {
+        uname -a
+        printf '\n'
+        header "Kernel snapshot"
+        printf '# src       : %s\n' "$(readlink -f /usr/src/linux 2>/dev/null || echo '?')"
+
+        section "CONFIG SOURCE"
+        if [[ -r /proc/config.gz ]]; then
+            printf '    /proc/config.gz present — that is the running kernel.\n'
+            src=running
+        else
+            printf '    /proc/config.gz absent (CONFIG_IKCONFIG_PROC not set).\n'
+            printf '    Falling back to /usr/src/linux/.config, which reflects the\n'
+            printf '    LAST BUILD and may differ from the running kernel.\n'
+            src=srctree
+        fi
+
+        section "RUNNING KERNEL CONFIG (/proc/config.gz)"
+        if [[ $src == running ]]; then zcat /proc/config.gz; else printf '    [unavailable]\n'; fi
+
+        section "SOURCE TREE CONFIG (/usr/src/linux/.config)"
+        dump_file /usr/src/linux/.config
+
+        section "LOADED MODULES"
+        dump_cmd "lsmod" lsmod
+
+        section "KERNEL CMDLINE"
+        dump_file /proc/cmdline
+
+        section "CPU VULNERABILITY REPORT"
+        dump_tree /sys/devices/system/cpu/vulnerabilities 1
+
+        section "FIRMWARE / MICROCODE"
+        dump_cmd "grep microcode /proc/cpuinfo" grep -m1 microcode /proc/cpuinfo
+        dump_cmd "ls /lib/firmware/amd-ucode" ls -l /lib/firmware/amd-ucode
+    } > "$out"
+
+    finish "$out"
+}
+
+MISC_FILES=(
+    /etc/fstab
+    /etc/locale.gen
+    /etc/locale.conf
+    /etc/hosts
+    /etc/hostname
+    /etc/sysctl.conf
+    /etc/rc.conf
+    /etc/inittab
+    /etc/security/limits.conf
+    /etc/vconsole.conf
+    "${HOME}/.zshrc.local"
+    "${HOME}/.zshenv"
+    "${HOME}/.gitconfig"
+    "${HOME}/.vimrc"
+)
+MISC_TREES=(
+    /etc/conf.d
+    /etc/sysctl.d
+    /etc/modprobe.d
+    /etc/modules-load.d
+    /etc/udev/rules.d
+    /etc/env.d
+    /etc/X11/xorg.conf.d
+    /etc/sddm.conf.d
+)
+
+snapshot_misc() {
+    local dir="${BACKUP_ROOT}/Misc" out f
+    mkdir -p "$dir"; out="${dir}/misc-${STAMP}.txt"
+    say "==> misc"
+
+    {
+        header "Misc system snapshot"
+
+        section "SERVICES (ninit)"
+        dump_cmd "ninitctl show"     ninitctl show
+        dump_cmd "ls /etc/ninit.d/"  ls /etc/ninit.d/
+
+        section "STORAGE LAYOUT"
+        dump_cmd "lsblk -f"                    lsblk -f
+        dump_cmd "blkid"                       blkid
+        dump_cmd "findmnt --real"              findmnt --real
+        dump_cmd_priv "btrfs subvolume list /"   btrfs subvolume list /
+        dump_cmd_priv "btrfs filesystem usage /" btrfs filesystem usage /
+        dump_cmd "swapon --show"               swapon --show
+
+        for _d in /dev/nvme?n? /dev/sd?; do
+            [[ -b $_d ]] || continue
+            dump_cmd_priv "sfdisk -d $_d" sfdisk -d "$_d"
+        done
+        dump_cmd "df -h"                       df -h
+
+        section "HARDWARE"
+        dump_cmd "lspci -nn"      lspci -nn
+        dump_cmd "lsusb"          lsusb
+        dump_cmd "free -h"        free -h
+        dump_cmd "lscpu"          lscpu
+
+        section "NETWORK"
+        dump_cmd "ip -brief addr" ip -brief addr
+        dump_cmd "ip route"       ip route
+        dump_cmd "nmcli -f NAME,UUID,TYPE,DEVICE con show" \
+                 nmcli -f NAME,UUID,TYPE,DEVICE con show
+
+        section "CRON"
+        dump_cmd "crontab -l" crontab -l
+        dump_tree /etc/cron.d 1
+
+        section "PRIVILEGED CONFIG"
+        dump_file_priv /etc/doas.conf
+
+        section "CONFIG FILES"
+        for f in "${MISC_FILES[@]}"; do dump_file "$f"; done
+
+        section "CONFIG DIRECTORIES"
+        for f in "${MISC_TREES[@]}"; do dump_tree "$f" 2; done
+
+        section "SECRETS NOTE"
+        cat <<'NOTE'
+    Deliberately NOT captured, because this file lands unencrypted in $HOME:
+
+      /etc/NetworkManager/system-connections/   WiFi PSKs, 802.1x certs
+      ~/.ssh/id_*                               private keys
+      ~/.gnupg/                                 private keyring
+      /etc/shadow                               password hashes
+
+    nmcli above lists connection NAMES and UUIDs only — no key material.
+    If you want secrets in a backup, encrypt the backup rather than
+    widening this script:
+
+      doas tar -C /etc -c NetworkManager/system-connections \
+        | age -p > ~/Backups/Misc/nm-secrets.tar.age
+NOTE
+    } > "$out"
+
+    finish "$out"
+}
+
+setup_priv
+mkdir -p "$BACKUP_ROOT"
+for t in "${TARGETS[@]}"; do snapshot_"$t"; done
+say ""
+say "done — ${BACKUP_ROOT/#$HOME/\~}"

@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+
+btrfs scrub start -B / 2>&1 | logger -t btrfs-scrub

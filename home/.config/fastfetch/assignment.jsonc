@@ -1,0 +1,8 @@
+{
+  "logo": { "type": "none" },
+  "modules": [
+    "os", "init", "board", "bios", "kernel", "wm",
+    "cpu", "gpu", "memory", "physicaldisk", "disk",
+    "display", "monitor", "sound"
+  ]
+}

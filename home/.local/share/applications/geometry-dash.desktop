@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Geometry Dash
+Exec="/home/noah/Games/Geometry Dash.sh"
+Path=/home/noah/Games/Geometry Dash
+Icon=/home/noah/.local/share/Steam/appcache/librarycache/322170/7fb2e71773468dbd98d56c733b604c92f5ab0ad4.jpg
+Categories=Game;
+StartupWMClass=geometrydash.exe
+Terminal=false

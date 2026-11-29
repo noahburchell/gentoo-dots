@@ -1,8 +1,0 @@
-[core]
-	editor = mg
-[pull]
-	rebase = false
-[gpg]
-	format = ssh
-[gpg "ssh"]
-	allowedSignersFile = /home/noah/.config/git/allowed_signers

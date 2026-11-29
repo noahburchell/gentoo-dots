@@ -1,0 +1,59 @@
+#!/bin/sh
+set -e
+
+sed -E -i.bak \
+    -e '/^# -U first: some packages set _FORTIFY_SOURCE/d' \
+    -e '/^HARDENING_FLAGS=/d' \
+    -e 's/[[:space:]]*\$\{HARDENING_FLAGS\}//' \
+    -e '/^USE="-bindist -systemd elogind"/d' \
+    -e 's/^USE="\$\{USE\} -cups /USE="-cups /' \
+    -e '/^USE="\$\{USE\} cet"/d' \
+    -e '/^USE=/s/ -systemtap"/"/' \
+    -e 's/^USE="\$\{USE\} wayland pipewire elogind vulkan /USE="${USE} /' \
+    -e '/^USE=/s/ jpegxl webp"/"/' \
+    /etc/portage/make.conf
+
+sed -E -i.bak \
+    -e '\#^media-libs/mesa[[:space:]]#s#([[:space:]])vaapi([[:space:]]+|$)#\1#' \
+    -e '\#^media-video/ffmpeg[[:space:]]#s#([[:space:]])vaapi([[:space:]]+|$)#\1#' \
+    -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])vaapi([[:space:]]+|$)#\1#' \
+    -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])lcms([[:space:]]+|$)#\1#' \
+    -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])jpeg([[:space:]]+|$)#\1#' \
+    -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])libplacebo([[:space:]]+|$)#\1#' \
+    -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])heif([[:space:]]+|$)#\1#' \
+    -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])webp([[:space:]]+|$)#\1#' \
+    -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])jpegxl([[:space:]]+|$)#\1#' \
+    -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])openmp([[:space:]]+|$)#\1#' \
+    -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])udev([[:space:]]+|$)#\1#' \
+    -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])vaapi([[:space:]]+|$)#\1#' \
+    -e '\#^kde-plasma/plasma-meta[[:space:]]#s#([[:space:]])-firewall([[:space:]]+|$)#\1#' \
+    -e '\#^sys-libs/glibc[[:space:]]#s#([[:space:]])-custom-cflags([[:space:]]+|$)#\1#' \
+    -e '\#^sys-libs/glibc[[:space:]]#s#([[:space:]])-selinux([[:space:]]+|$)#\1#' \
+    -e '\#^www-client/firefox[[:space:]]#s#([[:space:]])hardened([[:space:]]+|$)#\1#' \
+    -e '\#^www-client/firefox[[:space:]]#s#([[:space:]])-gmp-autoupdate([[:space:]]+|$)#\1#' \
+    -e '\#^media-libs/kquickimageeditor[[:space:]]#d' \
+    -e 's/[[:space:]]+$//' \
+    /etc/portage/package.use
+
+if [ "$1" = "--pins" ]; then
+  sed -E -i.bak2 \
+      -e '\#^sys-devel/gcc[[:space:]]#s#([[:space:]])sanitize([[:space:]]+|$)#\1#' \
+      -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])-libcaca([[:space:]]+|$)#\1#' \
+      -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])egl([[:space:]]+|$)#\1#' \
+      -e '\#^media-video/mpv[[:space:]]#s#([[:space:]])lua([[:space:]]+|$)#\1#' \
+      -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])-openexr([[:space:]]+|$)#\1#' \
+      -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])-jpeg2k([[:space:]]+|$)#\1#' \
+      -e '\#^media-gfx/gimp[[:space:]]#s#([[:space:]])-postscript([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-chafa([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-efl([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-imagemagick([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-opencl([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-sqlite([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-vdpau([[:space:]]+|$)#\1#' \
+      -e '\#^app-misc/fastfetch[[:space:]]#s#([[:space:]])-xrandr([[:space:]]+|$)#\1#' \
+      -e '\#^sys-kernel/installkernel[[:space:]]#d' \
+      -e '\#^sys-kernel/linux-firmware[[:space:]]#d' \
+      -e '\#^sys-libs/glibc[[:space:]]#d' \
+      -e 's/[[:space:]]+$//' \
+      /etc/portage/package.use
+fi

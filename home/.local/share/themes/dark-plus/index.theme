@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=dark-plus
+Comment=adwaita dark recolored to the vscode dark+ palette with the gruber background
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=dark-plus
+MetacityTheme=dark-plus
+IconTheme=Adwaita
+CursorTheme=macOS

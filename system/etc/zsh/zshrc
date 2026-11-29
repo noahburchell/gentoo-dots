@@ -1,109 +1,3 @@
-# Filename:      /etc/zsh/zshrc
-# Purpose:       config file for zsh (z shell)
-# Authors:       grml-team (grml.org), (c) Michael Prokop <mika@grml.org>
-# Bug-Reports:   see http://grml.org/bugs/
-# License:       This file is licensed under the GPL v2.
-################################################################################
-# This file is sourced only for interactive shells. It
-# should contain commands to set up aliases, functions,
-# options, key bindings, etc.
-#
-# Global Order: zshenv, zprofile, zshrc, zlogin
-################################################################################
-
-# USAGE
-# If you are using this file as your ~/.zshrc file, please use ~/.zshrc.pre
-# and ~/.zshrc.local for your own customisations. The former file is read
-# before ~/.zshrc, the latter is read after it. Also, consider reading the
-# refcard and the reference manual for this setup, both available from:
-#     <http://grml.org/zsh/>
-
-# Contributing:
-# If you want to help to improve grml's zsh setup, clone the grml-etc-core
-# repository from git.grml.org:
-#   git clone git://git.grml.org/grml-etc-core.git
-#
-# Make your changes, commit them; use 'git format-patch' to create a series
-# of patches and send those to the following address via 'git send-email':
-#   grml-etc-core@grml.org
-#
-# Doing so makes sure the right people get your patches for review and
-# possibly inclusion.
-
-# zsh-refcard-tag documentation:
-#   You may notice strange looking comments in this file.
-#   These are there for a purpose. grml's zsh-refcard can now be
-#   automatically generated from the contents of the actual configuration
-#   file. However, we need a little extra information on which comments
-#   and what lines of code to take into account (and for what purpose).
-#
-# Here is what they mean:
-#
-# List of tags (comment types) used:
-#   #a#     Next line contains an important alias, that should
-#           be included in the grml-zsh-refcard.
-#           (placement tag: @@INSERT-aliases@@)
-#   #f#     Next line contains the beginning of an important function.
-#           (placement tag: @@INSERT-functions@@)
-#   #v#     Next line contains an important variable.
-#           (placement tag: @@INSERT-variables@@)
-#   #k#     Next line contains an important keybinding.
-#           (placement tag: @@INSERT-keybindings@@)
-#   #d#     Hashed directories list generation:
-#               start   denotes the start of a list of 'hash -d'
-#                       definitions.
-#               end     denotes its end.
-#           (placement tag: @@INSERT-hasheddirs@@)
-#   #A#     Abbreviation expansion list generation:
-#               start   denotes the beginning of abbreviations.
-#               end     denotes their end.
-#           Lines within this section that end in '#d .*' provide
-#           extra documentation to be included in the refcard.
-#           (placement tag: @@INSERT-abbrev@@)
-#   #m#     This tag allows you to manually generate refcard entries
-#           for code lines that are hard/impossible to parse.
-#               Example:
-#                   #m# k ESC-h Call the run-help function
-#               That would add a refcard entry in the keybindings table
-#               for 'ESC-h' with the given comment.
-#           So the syntax is: #m# <section> <argument> <comment>
-#   #o#     This tag lets you insert entries to the 'other' hash.
-#           Generally, this should not be used. It is there for
-#           things that cannot be done easily in another way.
-#           (placement tag: @@INSERT-other-foobar@@)
-#
-#   All of these tags (except for m and o) take two arguments, the first
-#   within the tag, the other after the tag:
-#
-#   #<tag><section># <comment>
-#
-#   Where <section> is really just a number, which are defined by the
-#   @secmap array on top of 'genrefcard.pl'. The reason for numbers
-#   instead of names is, that for the reader, the tag should not differ
-#   much from a regular comment. For zsh, it is a regular comment indeed.
-#   The numbers have got the following meanings:
-#         0 -> "default"
-#         1 -> "system"
-#         2 -> "user"
-#         3 -> "debian"
-#         4 -> "search"
-#         5 -> "shortcuts"
-#         6 -> "services"
-#
-#   So, the following will add an entry to the 'functions' table in the
-#   'system' section, with a (hopefully) descriptive comment:
-#       #f1# Edit an alias via zle
-#       edalias() {
-#
-#   It will then show up in the @@INSERT-aliases-system@@ replacement tag
-#   that can be found in 'grml-zsh-refcard.tex.in'.
-#   If the section number is omitted, the 'default' section is assumed.
-#   Furthermore, in 'grml-zsh-refcard.tex.in' @@INSERT-aliases@@ is
-#   exactly the same as @@INSERT-aliases-default@@. If you want a list of
-#   *all* aliases, for example, use @@INSERT-aliases-all@@.
-
-# zsh profiling
-# just execute 'ZSH_PROFILE_RC=1 zsh' and run 'zprof' to get the details
 if [[ $ZSH_PROFILE_RC -gt 0 ]] ; then
     zmodload zsh/zprof
 fi
@@ -167,23 +61,19 @@ EOF
     return 0
 }
 
-# load .zshrc.pre to give the user the chance to overwrite the defaults
 [[ -r ${ZDOTDIR:-${HOME}}/.zshrc.pre ]] && source ${ZDOTDIR:-${HOME}}/.zshrc.pre
 
-#f1# Checks whether or not you're running grml
 function isgrml () {
     [[ -f /etc/grml_version ]] && return 0
     return 1
 }
 
-#f1# Checks whether or not you're running a grml cd
 function isgrmlcd () {
     [[ -f /etc/grml_cd ]] && return 0
     return 1
 }
 
 if isgrml ; then
-#f1# Checks whether or not you're running grml-small
     function isgrmlsmall () {
         if [[ ${${${(f)"$(</etc/grml_version)"}%% *}##*-} == 'small' ]]; then
             return 0
@@ -212,7 +102,6 @@ function isopenbsd () {
     [[ $GRML_OSTYPE == "OpenBSD" ]]
 }
 
-#f1# are we running within an utf environment?
 function isutfenv () {
     case "$LANG $CHARSET $LANGUAGE" in
         *utf*) return 0 ;;
@@ -221,10 +110,7 @@ function isutfenv () {
     esac
 }
 
-# check for user, if not running as root set $SUDO to sudo
 (( EUID != 0 )) && SUDO='sudo' || SUDO=''
-
-# check for zsh v5.1+
 
 if ! [[ ${ZSH_VERSION} == 5.<1->*        \
      || ${ZSH_VERSION} == <6->.<->*   ]] ; then
@@ -249,9 +135,6 @@ if ! [[ ${ZSH_VERSION} == 5.<1->*        \
     function zstyle () { : }
 fi
 
-# autoload wrapper - use this one instead of autoload directly
-# We need to define this function as early as this, because autoloading
-# 'is-at-least()' needs it.
 function zrcautoload () {
     emulate -L zsh
     setopt extended_glob
@@ -269,74 +152,44 @@ function zrcautoload () {
     return 0
 }
 
-# Autoload zsh's hook system early, so we can use it whenever we need.
 zrcautoload add-zsh-hook || add-zsh-hook () { :; }
 
-# Load is-at-least() for more precise version checks Note that this test will
-# *always* fail, if the is-at-least function could not be marked for
-# autoloading.
 zrcautoload is-at-least || function is-at-least () { return 1 }
 
-# set some important options (as early as possible)
-
-# append history list to the history file; this is the default but we make sure
-# because it's required for share_history.
 setopt append_history
 
-# import new commands from the history file also in other zsh-session
 setopt share_history
 
-# save each command's beginning timestamp and the duration to the history file
 setopt extended_history
 
-# remove command lines from the history list when the first character on the
-# line is a space
 setopt histignorespace
 
-# if a command is issued that can't be executed as a normal command, and the
-# command is the name of a directory, perform the cd command to that directory.
 setopt auto_cd
 
-# in order to use #, ~ and ^ for filename generation grep word
-# *~(*.gz|*.bz|*.bz2|*.zip|*.Z) -> searches for word not in compressed files
-# don't forget to quote '^', '~' and '#'!
 setopt extended_glob
 
-# display PID when suspending processes as well
 setopt longlistjobs
 
-# report the status of backgrounds jobs immediately
 setopt notify
 
-# whenever a command completion is attempted, make sure the entire command path
-# is hashed first.
 setopt hash_list_all
 
-# not just at the end
 setopt completeinword
 
-# Don't send SIGHUP to background processes when the shell exits.
 setopt nohup
 
-# make cd push the old directory onto the directory stack.
 setopt auto_pushd
 
-# avoid "beep"ing
 setopt nobeep
 
-# don't push the same dir twice.
 setopt pushd_ignore_dups
 
-# * shouldn't match dotfiles. ever.
 setopt noglobdots
 
-# use zsh style word splitting
 setopt noshwordsplit
 
-# don't error out when unset parameters are used
 setopt unset
 
-# setting some default values
 NOCOR=${NOCOR:-0}
 NOETCHOSTS=${NOETCHOSTS:-0}
 NOMENU=${NOMENU:-0}
@@ -351,32 +204,20 @@ ZSH_NO_DEFAULT_LOCALE=${ZSH_NO_DEFAULT_LOCALE:-0}
 typeset -ga ls_options
 typeset -ga grep_options
 
-# Colors on GNU ls(1)
 if ls --color=auto / >/dev/null 2>&1; then
     ls_options+=( --color=auto )
-# Colors on FreeBSD and OSX ls(1)
 elif ls -G / >/dev/null 2>&1; then
     ls_options+=( -G )
 fi
 
-# Natural sorting order on GNU ls(1)
-# OSX and IllumOS have a -v option that is not natural sorting
 if ls --version |& grep -q 'GNU' >/dev/null 2>&1 && ls -v / >/dev/null 2>&1; then
     ls_options+=( -v )
 fi
 
-# Color on GNU and FreeBSD grep(1)
 if grep --color=auto -q "a" <<< "a" >/dev/null 2>&1; then
     grep_options+=( --color=auto )
 fi
 
-# utility functions
-# this function checks if a command exists and returns either true
-# or false. This avoids using 'which' and 'whence', which will
-# avoid problems with aliases for which on certain weird systems. :-)
-# Usage: check_com [-c|-g] word
-#   -c  only checks for external commands
-#   -g  does the usual tests and also checks for global aliases
 function check_com () {
     emulate -L zsh
     local -i comonly gatoo
@@ -415,8 +256,6 @@ function check_com () {
     return 1
 }
 
-# creates an alias and precedes the command with
-# sudo if $EUID is not zero.
 function salias () {
     emulate -L zsh
     local only=0 ; local multi=0
@@ -454,7 +293,6 @@ function salias () {
     return 0
 }
 
-# Check if we can read given files and source those we can.
 function xsource () {
     if (( ${#argv} < 1 )) ; then
         printf 'usage: xsource FILE(s)...\n' >&2
@@ -468,7 +306,6 @@ function xsource () {
     return 0
 }
 
-# Check if we can read a given file and 'cat(1)' it.
 function xcat () {
     emulate -L zsh
     if (( ${#argv} != 1 )) ; then
@@ -480,15 +317,12 @@ function xcat () {
     return 0
 }
 
-# this allows us to stay in sync with grml's zshrc and put own
-# modifications in ~/.zshrc.local
 function zrclocal () {
     xsource "/etc/zsh/zshrc.local"
     xsource "${ZDOTDIR:-${HOME}}/.zshrc.local"
     return 0
 }
 
-# locale setup
 if (( ZSH_NO_DEFAULT_LOCALE == 0 )); then
     xsource "/etc/default/locale"
 fi
@@ -498,34 +332,26 @@ for var in LANG LANGUAGE LC_ALL LC_COLLATE LC_CTYPE LC_IDENTIFICATION LC_MEASURE
 done
 builtin unset -v var
 
-# set some variables
 if check_com -c vim ; then
-#v#
     export EDITOR=${EDITOR:-vim}
 else
     export EDITOR=${EDITOR:-vi}
 fi
 
-#v#
 export PAGER=${PAGER:-less}
 
-#v#
 export MAIL=${MAIL:-/var/mail/$USER}
 
-# color setup for ls:
 check_com -c dircolors && eval $(dircolors -b)
 
-# Setup PATH from system defaults on macOS.
 if [[ -x /usr/libexec/path_helper ]] && [[ "$NOPATHHELPER" -eq 0 ]] ; then
     eval $(/usr/libexec/path_helper -s)
 fi
-# Add MacPorts PATH on darwin/macOS.
 if isdarwin && [[ -d /opt/local ]]; then
     PATH="/opt/local/bin:/opt/local/sbin:$PATH"
     MANPATH="/opt/local/share/man:$MANPATH"
 fi
 
-# load our function and completion directories
 for fdir in /usr/share/grml/zsh/completion /usr/share/grml/zsh/functions; do
     fpath=( ${fdir} ${fdir}/**/*(/N) ${fpath} )
 done
@@ -534,7 +360,6 @@ ffiles=(/usr/share/grml/zsh/functions/**/[^_]*[^~](N.:t))
 (( ${#ffiles} > 0 )) && autoload -U "${ffiles[@]}"
 unset -v fdir ffiles
 
-# support colors in less
 export LESS_TERMCAP_mb=$'\E[01;31m'
 export LESS_TERMCAP_md=$'\E[01;31m'
 export LESS_TERMCAP_me=$'\E[0m'
@@ -543,31 +368,23 @@ export LESS_TERMCAP_so=$'\E[01;44;33m'
 export LESS_TERMCAP_ue=$'\E[0m'
 export LESS_TERMCAP_us=$'\E[01;32m'
 
-# mailchecks
 MAILCHECK=30
 
-# report about cpu-/system-/user-time of command if running longer than
-# 5 seconds
 REPORTTIME=5
 
-# watch for everyone but me and root
 watch=(notme root)
 
-# automatically remove duplicates from these arrays
 typeset -U path PATH cdpath CDPATH fpath FPATH manpath MANPATH
 
-# Load a few modules
 for mod in parameter complist deltochar mathfunc ; do
     zmodload -i zsh/${mod} 2>/dev/null
     grml_status_feature mod:$mod $?
 done && builtin unset -v mod
 
-# autoload zsh modules when they are referenced
 zmodload -a  zsh/stat    zstat
 zmodload -a  zsh/zpty    zpty
 zmodload -ap zsh/mapfile mapfile
 
-# completion system
 COMPDUMPFILE=${COMPDUMPFILE:-${ZDOTDIR:-${HOME}}/.zcompdump}
 if zrcautoload compinit ; then
     typeset -a tmp
@@ -580,102 +397,67 @@ else
     function compdef { }
 fi
 
-# completion system
-
-# called later (via grmlcomp)
-# note: use 'zstyle' for getting current settings
-#         press ^xh (control-x h) for getting tags in context; ^x? (control-x ?) to run complete_debug with trace output
 function grmlcomp () {
-    # TODO: This could use some additional information
 
-    # Make sure the completion system is initialised
     (( ${+_comps} )) || return 1
 
-    # allow one error for every three characters typed in approximate completer
     zstyle ':completion:*:approximate:'    max-errors 'reply=( $((($#PREFIX+$#SUFFIX)/3 )) numeric )'
 
-    # don't complete backup files as executables
     zstyle ':completion:*:complete:-command-::commands' ignored-patterns '(aptitude-*|*\~)'
 
-    # start menu completion only if it could find no unambiguous initial string
     zstyle ':completion:*:correct:*'       insert-unambiguous true
     zstyle ':completion:*:corrections'     format $'%{\e[0;31m%}%d (errors: %e)%{\e[0m%}'
     zstyle ':completion:*:correct:*'       original true
 
-    # activate color-completion
     zstyle ':completion:*:default'         list-colors ${(s.:.)LS_COLORS}
 
-    # format on completion
     zstyle ':completion:*:descriptions'    format $'%{\e[0;31m%}completing %B%d%b%{\e[0m%}'
 
-    # automatically complete 'cd -<tab>' and 'cd -<ctrl-d>' with menu
-    # zstyle ':completion:*:*:cd:*:directory-stack' menu yes select
-
-    # insert all expansions for expand completer
     zstyle ':completion:*:expand:*'        tag-order all-expansions
     zstyle ':completion:*:history-words'   list false
 
-    # activate menu
     zstyle ':completion:*:history-words'   menu yes
 
-    # ignore duplicate entries
     zstyle ':completion:*:history-words'   remove-all-dups yes
     zstyle ':completion:*:history-words'   stop yes
 
-    # match uppercase from lowercase
     zstyle ':completion:*'                 matcher-list 'm:{a-z}={A-Z}'
 
-    # separate matches into groups
     zstyle ':completion:*:matches'         group 'yes'
     zstyle ':completion:*'                 group-name ''
 
     if [[ "$NOMENU" -eq 0 ]] ; then
-        # if there are more than 5 options allow selecting from a menu
         zstyle ':completion:*'               menu select=5
     else
-        # don't use any menus at all
         setopt no_auto_menu
     fi
 
     zstyle ':completion:*:messages'        format '%d'
     zstyle ':completion:*:options'         auto-description '%d'
 
-    # describe options in full
     zstyle ':completion:*:options'         description 'yes'
 
-    # on processes completion complete all user processes
     zstyle ':completion:*:processes'       command 'ps -au$USER'
 
-    # offer indexes before parameters in subscripts
     zstyle ':completion:*:*:-subscript-:*' tag-order indexes parameters
 
-    # provide verbose completion information
     zstyle ':completion:*'                 verbose true
 
-    # recent (as of Dec 2007) zsh versions are able to provide descriptions
-    # for commands (read: 1st word in the line) that it will list for the user
-    # to choose from. The following disables that, because it's not exactly fast.
     zstyle ':completion:*:-command-:*:'    verbose false
 
-    # set format for warnings
     zstyle ':completion:*:warnings'        format $'%{\e[0;31m%}No matches for:%{\e[0m%} %d'
 
-    # define files to ignore for zcompile
     zstyle ':completion:*:*:zcompile:*'    ignored-patterns '(*~|*.zwc)'
     zstyle ':completion:correct:'          prompt 'correct to: %e'
 
-    # Ignore completion functions for commands you don't have:
     zstyle ':completion::(^approximate*):*:functions' ignored-patterns '_*'
 
-    # Provide more processes in completion of programs like killall:
     zstyle ':completion:*:processes-names' command 'ps c -u ${USER} -o command | uniq'
 
-    # complete manual by their section
     zstyle ':completion:*:manuals'    separate-sections true
     zstyle ':completion:*:manuals.*'  insert-sections   true
     zstyle ':completion:*:man:*'      menu yes select
 
-    # Search path for sudo completion
     zstyle ':completion:*:sudo:*' command-path /usr/local/sbin \
                                                /usr/local/bin  \
                                                /usr/sbin       \
@@ -684,22 +466,17 @@ function grmlcomp () {
                                                /bin            \
                                                /usr/X11R6/bin
 
-    # provide .. as a completion
     zstyle ':completion:*' special-dirs ..
 
-    # run rehash on completion so new installed program are found automatically:
     function _force_rehash () {
         (( CURRENT == 1 )) && rehash
         return 1
     }
 
-    ## correction
-    # some people don't like the automatic correction - so run 'NOCOR=1 zsh' to deactivate it
     if [[ "$NOCOR" -gt 0 ]] ; then
         zstyle ':completion:*' completer _oldlist _expand _force_rehash _complete _files _ignored
         setopt nocorrect
     else
-        # try to be smart about when to use what completer...
         setopt correct
         zstyle -e ':completion:*' completer '
             if [[ $_last_try != "$HISTNO$BUFFER$CURSOR" ]] ; then
@@ -714,11 +491,8 @@ function grmlcomp () {
             fi'
     fi
 
-    # command for process lists, the local web server details and host completion
     zstyle ':completion:*:urls' local 'www' '/var/www/' 'public_html'
 
-    # Some functions, like _apt and _dpkg, are very slow. We can use a cache in
-    # order to speed things up
     if [[ ${GRML_COMP_CACHING:-yes} == yes ]]; then
         GRML_COMP_CACHE_DIR=${GRML_COMP_CACHE_DIR:-${ZDOTDIR:-$HOME}/.cache}
         if [[ ! -d ${GRML_COMP_CACHE_DIR} ]]; then
@@ -728,7 +502,6 @@ function grmlcomp () {
         zstyle ':completion:*:complete:*' cache-path "${GRML_COMP_CACHE_DIR}"
     fi
 
-    # host completion
     _ssh_config_hosts=()
     if [[ -r ~/.ssh/config ]] ; then
         _ssh_config_hosts=(${${(s: :)${(ps:\t:)${${(@M)${(f)"$(<$HOME/.ssh/config)"}:#Host *}#Host }}}:#*[*?]*})
@@ -750,39 +523,17 @@ function grmlcomp () {
         localhost
     )
     zstyle ':completion:*:hosts' hosts $hosts
-    # TODO: so, why is this here?
-    #  zstyle '*' hosts $hosts
 
-    # use generic completion system for programs not yet defined; (_gnu_generic works
-    # with commands that provide a --help option with "standard" gnu-like output.)
     for compcom in cp deborphan df feh fetchipac gpasswd head hnb ipacsum mv \
                    pal stow uname ; do
         [[ -z ${_comps[$compcom]} ]] && compdef _gnu_generic ${compcom}
     done; unset compcom
 
-    # see upgrade function in this file
     compdef _hosts upgrade
 }
 
-# Keyboard setup: The following is based on the same code, we wrote for
-# debian's setup. It ensures the terminal is in the right mode, when zle is
-# active, so the values from $terminfo are valid. Therefore, this setup should
-# work on all systems, that have support for `terminfo'. It also requires the
-# zsh in use to have the `zsh/terminfo' module built.
-#
-# If you are customising your `zle-line-init()' or `zle-line-finish()'
-# functions, make sure you call the following utility functions in there:
-#
-#     - zle-line-init():      zle-smkx
-#     - zle-line-finish():    zle-rmkx
-
-# Use emacs-like key bindings by default:
 bindkey -e
 
-# Custom widgets:
-
-## beginning-of-line OR beginning-of-buffer OR beginning of history
-## by: Bart Schaefer <schaefer@brasslantern.com>, Bernhard Tittelbach
 function beginning-or-end-of-somewhere () {
     local hno=$HISTNO
     if [[ ( "${LBUFFER[-1]}" == $'\n' && "${WIDGET}" == beginning-of* ) || \
@@ -798,38 +549,18 @@ function beginning-or-end-of-somewhere () {
 zle -N beginning-of-somewhere beginning-or-end-of-somewhere
 zle -N end-of-somewhere beginning-or-end-of-somewhere
 
-# add a command line to the shells history without executing it
 function commit-to-history () {
     print -rs ${(z)BUFFER}
     zle send-break
 }
 zle -N commit-to-history
 
-# only slash should be considered as a word separator:
 function slash-backward-kill-word () {
     local WORDCHARS="${WORDCHARS:s@/@}"
-    # zle backward-word
     zle backward-kill-word
 }
 zle -N slash-backward-kill-word
 
-# a generic accept-line wrapper
-
-# This widget can prevent unwanted autocorrections from command-name
-# to _command-name, rehash automatically on enter and call any number
-# of builtin and user-defined widgets in different contexts.
-#
-# For a broader description, see:
-# <http://bewatermyfriend.org/posts/2007/12-26.11-50-38-tooltime.html>
-#
-# The code is imported from the file 'zsh/functions/accept-line' from
-# <http://ft.bewatermyfriend.org/comp/zsh/zsh-dotfiles.tar.bz2>, which
-# distributed under the same terms as zsh itself.
-
-# A newly added command will may not be found or will cause false
-# correction attempts, if you got auto-correction set. By setting the
-# following style, we force accept-line() to rehash, if it cannot
-# find the first word on the command line in the $command[] hash.
 zstyle ':acceptline:*' rehash true
 
 function Accept-Line () {
@@ -900,7 +631,6 @@ function accept-line () {
        || [[ -n ${builtins[$com]}    ]] \
        || [[ -n ${commands[$com]}    ]] ; then
 
-        # there is something sensible to execute, just do it.
         alcontext='normal'
         Accept-Line-HandleContext
 
@@ -911,13 +641,7 @@ function accept-line () {
        || [[ -o correctall           ]] \
        && [[ -n ${functions[$fname]} ]] ; then
 
-        # nothing there to execute but there is a function called
-        # _command_name; a completion widget. Makes no sense to
-        # call it on the commandline, but the correct{,all} options
-        # will ask for it nevertheless, so warn the user.
         if [[ ${LASTWIDGET} == 'accept-line' ]] ; then
-            # Okay, we warned the user before, he called us again,
-            # so have it his way.
             alcontext='force'
             Accept-Line-HandleContext
 
@@ -928,7 +652,6 @@ function accept-line () {
             alcontext='normal'
             Accept-Line-HandleContext
         else
-            # prepare warning message for the user, configurable via zstyle.
             zstyle -s ":acceptline:${alcontext}" compwarnfmt msg
 
             if [[ -z ${msg} ]] ; then
@@ -941,16 +664,12 @@ function accept-line () {
         fi
         return
     elif [[ -n ${buf//[$' \t\n']##/} ]] ; then
-        # If we are here, the commandline contains something that is not
-        # executable, which is neither subject to _command_name correction
-        # and is not empty. might be a variable assignment
         alcontext='misc'
         Accept-Line-HandleContext
 
         return
     fi
 
-    # If we got this far, the commandline only contains whitespace, or is empty.
     alcontext='empty'
     Accept-Line-HandleContext
 }
@@ -959,36 +678,29 @@ zle -N accept-line
 zle -N Accept-Line
 zle -N Accept-Line-HandleContext
 
-# power completion / abbreviation expansion / buffer expansion
-# see http://zshwiki.org/home/examples/zleiab for details
-# less risky than the global aliases but powerful as well
-# just type the abbreviation key and afterwards 'ctrl-x .' to expand it
 declare -A abk
 setopt extendedglob
 setopt interactivecomments
 abk=(
-#   key   # value                  (#d additional doc string)
-#A# start
     '...'  '../..'
     '....' '../../..'
     'BG'   '& exit'
     'C'    '| wc -l'
     'G'    '|& grep '${grep_options:+"${grep_options[*]}"}
     'H'    '| head'
-    'Hl'   ' --help |& less -r'    #d (Display help in pager)
+    'Hl'   ' --help |& less -r'
     'J'    '| jq'
     'K'    '| keep'
     'L'    '| less'
     'LL'   '|& less -r'
     'M'    '| most'
-    'N'    '&>/dev/null'           #d (No Output)
-    'R'    '| tr A-Za-z N-ZA-Mn-za-m' #d (ROT13)
+    'N'    '&>/dev/null'
+    'R'    '| tr A-Za-z N-ZA-Mn-za-m'
     'SL'   '| sort | less'
     'S'    '| sort -u'
     'T'    '| tail'
     'TS'   '| ts "%F %H:%M:%.S"'
     'V'    '|& vim -'
-#A# end
     'co'   './configure && make && sudo make install'
 )
 
@@ -1009,11 +721,9 @@ function help-show-abk () {
 
 zle -N help-show-abk
 
-# press "ctrl-x d" to insert the actual date in the form yyyy-mm-dd
 function insert-datestamp () { LBUFFER+=${(%):-'%D{%Y-%m-%d}'}; }
 zle -N insert-datestamp
 
-# press esc-m for inserting last typed word again (thanks to caphuso!)
 function insert-last-typed-word () { zle insert-last-word -- 0 -1 };
 zle -N insert-last-typed-word;
 
@@ -1029,7 +739,6 @@ function grml-zsh-fg () {
 }
 zle -N grml-zsh-fg
 
-# run command line as user root via sudo:
 function sudo-command-line () {
     [[ -z $BUFFER ]] && zle up-history
     local cmd="sudo "
@@ -1044,8 +753,6 @@ function sudo-command-line () {
 }
 zle -N sudo-command-line
 
-### jump behind the first word on the cmdline.
-### useful to add options.
 function jump_after_first_word () {
     local words
     words=(${(z)BUFFER})
@@ -1058,12 +765,7 @@ function jump_after_first_word () {
 }
 zle -N jump_after_first_word
 
-#f5# Create directory under cursor or the selected area
 function inplaceMkDirs () {
-    # Press ctrl-xM to create the directory under the cursor or the selected area.
-    # To select an area press ctrl-@ or ctrl-space and use the cursor.
-    # Use case: you type "mv abc ~/testa/testb/testc/" and remember that the
-    # directory does not exist yet -> press ctrl-XM and problem solved
     local PATHTOMKDIR
     if ((REGION_ACTIVE==1)); then
         local F=$MARK T=$CURSOR
@@ -1071,7 +773,6 @@ function inplaceMkDirs () {
             F=${CURSOR}
             T=${MARK}
         fi
-        # get marked area from buffer and eliminate whitespace
         PATHTOMKDIR=${BUFFER[F+1,T]%%[[:space:]]##}
         PATHTOMKDIR=${PATHTOMKDIR##[[:space:]]##}
     else
@@ -1093,17 +794,13 @@ function inplaceMkDirs () {
 
 zle -N inplaceMkDirs
 
-#v1# set number of lines to display per page
 HELP_LINES_PER_PAGE=20
-#v1# set location of help-zle cache file
 HELP_ZLE_CACHE_FILE=~/.cache/zsh_help_zle_lines.zsh
-# helper function for help-zle, actually generates the help text
 function help_zle_parse_keybindings () {
     emulate -L zsh
     setopt extendedglob
-    unsetopt ksharrays  #indexing starts at 1
+    unsetopt ksharrays
 
-    #v1# choose files that help-zle will parse for keybindings
     ((${+HELPZLE_KEYBINDING_FILES})) || HELPZLE_KEYBINDING_FILES=( /etc/zsh/zshrc ~/.zshrc.pre ~/.zshrc ~/.zshrc.local )
 
     if [[ -r $HELP_ZLE_CACHE_FILE ]]; then
@@ -1113,8 +810,6 @@ function help_zle_parse_keybindings () {
         [[ $load_cache -eq 0 ]] && . $HELP_ZLE_CACHE_FILE && return
     fi
 
-    #fill with default keybindings, possibly to be overwritten in a file later
-    #Note that due to zsh inconsistency on escaping assoc array keys, we encase the key in '' which we will remove later
     local -A help_zle_keybindings
     help_zle_keybindings['<Ctrl>@']="set MARK"
     help_zle_keybindings['<Ctrl>x<Ctrl>j']="vi-join lines"
@@ -1145,33 +840,23 @@ function help_zle_parse_keybindings () {
     help_zle_keybindings['!!:n-<Tab>']="insert arguments n..N-2 of last command (e.g. mv s s d)"
     help_zle_keybindings['<Alt>h']="show help/manpage for current command"
 
-    #init global variables
     unset help_zle_lines help_zle_sln
     typeset -g -a help_zle_lines
     typeset -g help_zle_sln=1
 
     local k v f cline
-    local lastkeybind_desc contents     #last description starting with #k# that we found
-    local num_lines_elapsed=0            #number of lines between last description and keybinding
-    #search config files in the order they a called (and thus the order in which they overwrite keybindings)
+    local lastkeybind_desc contents
+    local num_lines_elapsed=0
     for f in $HELPZLE_KEYBINDING_FILES; do
-        [[ -r "$f" ]] || continue   #not readable ? skip it
+        [[ -r "$f" ]] || continue
         contents="$(<$f)"
         for cline in "${(f)contents}"; do
-            #zsh pattern: matches lines like: #k# ..............
             if [[ "$cline" == (#s)[[:space:]]#\#k\#[[:space:]]##(#b)(*)[[:space:]]#(#e) ]]; then
                 lastkeybind_desc="$match[*]"
                 num_lines_elapsed=0
-            #zsh pattern: matches lines that set a keybinding using bind2map, bindkey or compdef -k
-            #             ignores lines that are commentend out
-            #             grabs first in '' or "" enclosed string with length between 1 and 6 characters
             elif [[ "$cline" == [^#]#(bind2maps[[:space:]](*)-s|bindkey|compdef -k)[[:space:]](*)(#b)(\"((?)(#c1,6))\"|\'((?)(#c1,6))\')(#B)(*)  ]]; then
-                #description previously found ? description not more than 2 lines away ? keybinding not empty ?
                 if [[ -n $lastkeybind_desc && $num_lines_elapsed -lt 2 && -n $match[1] ]]; then
-                    #substitute keybinding string with something readable
                     k=${${${${${${${match[1]/\\e\^h/<Alt><BS>}/\\e\^\?/<Alt><BS>}/\\e\[5~/<PageUp>}/\\e\[6~/<PageDown>}//(\\e|\^\[)/<Alt>}//\^/<Ctrl>}/3~/<Alt><Del>}
-                    #put keybinding in assoc array, possibly overwriting defaults or stuff found in earlier files
-                    #Note that we are extracting the keybinding-string including the quotes (see Note at beginning)
                     help_zle_keybindings[${k}]=$lastkeybind_desc
                 fi
                 lastkeybind_desc=""
@@ -1181,15 +866,11 @@ function help_zle_parse_keybindings () {
         done
     done
     unset contents
-    #calculate length of keybinding column
     local kstrlen=0
     for k (${(k)help_zle_keybindings[@]}) ((kstrlen < ${#k})) && kstrlen=${#k}
-    #convert the assoc array into preformated lines, which we are able to sort
     for k v in ${(kv)help_zle_keybindings[@]}; do
-        #pad keybinding-string to kstrlen chars and remove outermost characters (i.e. the quotes)
         help_zle_lines+=("${(r:kstrlen:)k[2,-2]}${v}")
     done
-    #sort lines alphabetically
     help_zle_lines=("${(i)help_zle_lines[@]}")
     [[ -d ${HELP_ZLE_CACHE_FILE:h} ]] || mkdir -p "${HELP_ZLE_CACHE_FILE:h}"
     echo "help_zle_lines=(${(q)help_zle_lines[@]})" >| $HELP_ZLE_CACHE_FILE
@@ -1198,22 +879,17 @@ function help_zle_parse_keybindings () {
 typeset -g help_zle_sln
 typeset -g -a help_zle_lines
 
-# Provides (partially autogenerated) help on keybindings and the zsh line editor
 function help-zle () {
     emulate -L zsh
-    unsetopt ksharrays  #indexing starts at 1
-    #help lines already generated ? no ? then do it
+    unsetopt ksharrays
     [[ ${+functions[help_zle_parse_keybindings]} -eq 1 ]] && {help_zle_parse_keybindings && unfunction help_zle_parse_keybindings}
-    #already displayed all lines ? go back to the start
     [[ $help_zle_sln -gt ${#help_zle_lines} ]] && help_zle_sln=1
     local sln=$help_zle_sln
-    #note that help_zle_sln is a global var, meaning we remember the last page we viewed
     help_zle_sln=$((help_zle_sln + HELP_LINES_PER_PAGE))
     zle -M "${(F)help_zle_lines[sln,help_zle_sln-1]}"
 }
 zle -N help-zle
 
-## complete word from currently visible Screen or Tmux buffer.
 if check_com -c screen || check_com -c tmux; then
     function _complete_screen_display () {
 
@@ -1221,30 +897,21 @@ if check_com -c screen || check_com -c tmux; then
         local -U -a _screen_display_wordlist
         trap "rm -f $TMPFILE" EXIT
 
-        # fill array with contents from screen hardcopy
         if ((${+TMUX})); then
-            #works, but crashes tmux below version 1.4
-            #luckily tmux -V option to ask for version, was also added in 1.4
             tmux -V &>/dev/null || return
             tmux -q capture-pane -b 0 \; save-buffer -b 0 $TMPFILE \; delete-buffer -b 0
         else
             [[ "$TERM" != "screen" ]] && return
             screen -X hardcopy $TMPFILE
-            # screen sucks, it dumps in latin1, apparently always. so recode it
-            # to system charset
             check_com recode && recode latin1 $TMPFILE
         fi
         _screen_display_wordlist=( ${(QQ)$(<$TMPFILE)} )
-        # remove PREFIX to be completed from that array
         _screen_display_wordlist[${_screen_display_wordlist[(i)$PREFIX]}]=""
         compadd -a _screen_display_wordlist
     }
-    #m# k CTRL-x\,\,\,S Complete word from GNU screen buffer
     bindkey -r "^xS"
     compdef -k _complete_screen_display complete-word '^xS'
 fi
-
-# Load a few more functions and tie them to widgets, so they can be bound:
 
 function zrcautozle () {
     emulate -L zsh
@@ -1270,9 +937,6 @@ fi
 zle -C hist-complete complete-word _generic
 zstyle ':completion:hist-complete:*' completer _history
 
-# The actual terminal setup hooks and bindkey-calls:
-
-# An array to note missing features to ease diagnosis in case of problems.
 typeset -ga grml_missing_features
 
 function zrcbindkey () {
@@ -1345,19 +1009,6 @@ key=(
     BackTab  "${terminfo[kcbt]}"
 )
 
-# Guidelines for adding key bindings:
-#
-#   - Do not add hardcoded escape sequences, to enable non standard key
-#     combinations such as Ctrl-Meta-Left-Cursor. They are not easily portable.
-#
-#   - Adding Ctrl characters, such as '^b' is okay; note that '^b' and '^B' are
-#     the same key.
-#
-#   - All keys from the $key[] mapping are obviously okay.
-#
-#   - Most terminals send "ESC x" when Meta-x is pressed. Thus, sequences like
-#     '\ex' are allowed in here as well.
-
 bind2maps emacs             -- Home   beginning-of-somewhere
 bind2maps       viins vicmd -- Home   vi-beginning-of-line
 bind2maps emacs             -- End    end-of-somewhere
@@ -1372,57 +1023,31 @@ bind2maps emacs             -- Left   backward-char
 bind2maps       viins vicmd -- Left   vi-backward-char
 bind2maps emacs             -- Right  forward-char
 bind2maps       viins vicmd -- Right  vi-forward-char
-#k# Perform abbreviation expansion
 bind2maps emacs viins       -- -s '^x.' zleiab
-#k# Display list of abbreviations that would expand
 bind2maps emacs viins       -- -s '^xb' help-show-abk
-#k# mkdir -p <dir> from string under cursor or marked area
 bind2maps emacs viins       -- -s '^xM' inplaceMkDirs
-#k# display help for keybindings and ZLE
 bind2maps emacs viins       -- -s '^xz' help-zle
-#k# Insert files and test globbing
 bind2maps emacs viins       -- -s "^xf" insert-files
-#k# Edit the current line in \kbd{\$EDITOR}
 bind2maps emacs viins       -- -s '\ee' edit-command-line
-#k# search history backward for entry beginning with typed text
 bind2maps emacs viins       -- -s '^xp' history-beginning-search-backward-end
-#k# search history forward for entry beginning with typed text
 bind2maps emacs viins       -- -s '^xP' history-beginning-search-forward-end
-#k# search history backward for entry beginning with typed text
 bind2maps emacs viins       -- PageUp history-beginning-search-backward-end
-#k# search history forward for entry beginning with typed text
 bind2maps emacs viins       -- PageDown history-beginning-search-forward-end
 bind2maps emacs viins       -- -s "^x^h" commit-to-history
-#k# Kill left-side word or everything up to next slash
 bind2maps emacs viins       -- -s '\ev' slash-backward-kill-word
-#k# Kill left-side word or everything up to next slash
 bind2maps emacs viins       -- -s '\e^h' slash-backward-kill-word
-#k# Kill left-side word or everything up to next slash
 bind2maps emacs viins       -- -s '\e^?' slash-backward-kill-word
-# Do history expansion on space:
 bind2maps emacs viins       -- -s ' ' magic-space
-#k# Trigger menu-complete
-bind2maps emacs viins       -- -s '\ei' menu-complete  # menu completion via esc-i
-#k# Insert a timestamp on the command line (yyyy-mm-dd)
+bind2maps emacs viins       -- -s '\ei' menu-complete
 bind2maps emacs viins       -- -s '^xd' insert-datestamp
-#k# Insert last typed word
 bind2maps emacs viins       -- -s "\em" insert-last-typed-word
-#k# A smart shortcut for \kbd{fg<enter>}
 bind2maps emacs viins       -- -s '^z' grml-zsh-fg
-#k# prepend the current command with "sudo"
 bind2maps emacs viins       -- -s "^os" sudo-command-line
-#k# jump to after first word (for adding options)
 bind2maps emacs viins       -- -s '^x1' jump_after_first_word
-#k# complete word from history with menu
 bind2maps emacs viins       -- -s "^x^x" hist-complete
 
-# insert unicode character
-# usage example: 'ctrl-x i' 00A7 'ctrl-x i' will give you an §
-# See for example http://unicode.org/charts/ for unicode characters code
-#k# Insert Unicode character
 bind2maps emacs viins       -- -s '^xi' insert-unicode-char
 
-# use the new *-pattern-* widgets for incremental history search
 if zrcgotwidget history-incremental-pattern-search-backward; then
     for seq wid in '^r' history-incremental-pattern-search-backward \
                    '^s' history-incremental-pattern-search-forward
@@ -1433,70 +1058,36 @@ if zrcgotwidget history-incremental-pattern-search-backward; then
 fi
 
 if zrcgotkeymap menuselect; then
-    #m# k Shift-tab Perform backwards menu completion
     bind2maps menuselect -- BackTab reverse-menu-complete
 
-    #k# menu selection: pick item but stay in the menu
     bind2maps menuselect -- -s '\e^M' accept-and-menu-complete
-    # also use + and INSERT since it's easier to press repeatedly
     bind2maps menuselect -- -s '+' accept-and-menu-complete
     bind2maps menuselect -- Insert accept-and-menu-complete
 
-    # accept a completion and try to complete again by using menu
-    # completion; very useful with completing directories
-    # by using 'undo' one's got a simple file browser
     bind2maps menuselect -- -s '^o' accept-and-infer-next-history
 fi
 
-# Finally, here are still a few hardcoded escape sequences; Special sequences
-# like Ctrl-<Cursor-key> etc do suck a fair bit, because they are not
-# standardised and most of the time are not available in a terminals terminfo
-# entry.
-#
-# While we do not encourage adding bindings like these, we will keep these for
-# backward compatibility.
-
-## use Ctrl-left-arrow and Ctrl-right-arrow for jumping to word-beginnings on
-## the command line.
-# URxvt sequences:
 bind2maps emacs viins vicmd -- -s '\eOc' forward-word
 bind2maps emacs viins vicmd -- -s '\eOd' backward-word
-# These are for xterm:
 bind2maps emacs viins vicmd -- -s '\e[1;5C' forward-word
 bind2maps emacs viins vicmd -- -s '\e[1;5D' backward-word
-## the same for alt-left-arrow and alt-right-arrow
-# URxvt again:
 bind2maps emacs viins vicmd -- -s '\e\e[C' forward-word
 bind2maps emacs viins vicmd -- -s '\e\e[D' backward-word
-# Xterm again:
 bind2maps emacs viins vicmd -- -s '^[[1;3C' forward-word
 bind2maps emacs viins vicmd -- -s '^[[1;3D' backward-word
-# Also try ESC Left/Right:
 bind2maps emacs viins vicmd -- -s '\e'${key[Right]} forward-word
 bind2maps emacs viins vicmd -- -s '\e'${key[Left]}  backward-word
-
-# autoloading
 
 zrcautoload zmv
 zrcautoload zed
 
-# we don't want to quote/espace URLs on our own...
-# if autoload -U url-quote-magic ; then
-#    zle -N self-insert url-quote-magic
-#    zstyle ':url-quote-magic:*' url-metas '*?[]^()~#{}='
-# else
-#    print 'Notice: no url-quote-magic available :('
-# fi
 alias url-quote='autoload -U bracketed-paste-magic url-quote-magic;
                  zle -N bracketed-paste bracketed-paste-magic; zle -N self-insert url-quote-magic'
 
-#m# k ESC-h Call \kbd{run-help} for the 1st word on the command line
 alias run-help >&/dev/null && unalias run-help
 for rh in run-help{,-git,-ip,-openssl,-p4,-sudo,-svk,-svn}; do
     zrcautoload $rh
 done; unset rh
-
-# command not found handling
 
 (( ${COMMAND_NOT_FOUND} == 1 )) &&
 function command_not_found_handler () {
@@ -1507,17 +1098,11 @@ function command_not_found_handler () {
     return 1
 }
 
-# history
-
-#v#
 HISTFILE=${HISTFILE:-${ZDOTDIR:-${HOME}}/.zsh_history}
-# override settings only if the defaults from zsh are in place
 if [[ -z $HISTSIZE || $HISTSIZE -eq 30 ]] ; then
   HISTSIZE=5000
-  SAVEHIST=10000  # useful for setopt append_history
+  SAVEHIST=10000
 fi
-
-# dirstack handling
 
 DIRSTACKSIZE=${DIRSTACKSIZE:-20}
 DIRSTACKFILE=${DIRSTACKFILE:-${ZDOTDIR:-${HOME}}/.zdirs}
@@ -1550,10 +1135,7 @@ if zstyle -T ':grml:chpwd:dirstack' enable; then
     }
 
     if [[ -f ${DIRSTACKFILE} ]]; then
-        # Enabling NULL_GLOB via (N) weeds out any non-existing
-        # directories from the saved dir-stack file.
         dirstack=( ${(f)"$(< $DIRSTACKFILE)"}(N) )
-        # "cd -" won't work after login by just setting $OLDPWD, so
         [[ -d $dirstack[1] ]] && cd -q $dirstack[1] && cd -q $OLDPWD
     fi
 
@@ -1571,17 +1153,6 @@ if zstyle -T ':grml:chpwd:dirstack' enable; then
     fi
 fi
 
-# directory based profiles
-
-# chpwd_profiles(): Directory Profiles, Quickstart:
-#
-# In .zshrc.local:
-#
-#   zstyle ':chpwd:profiles:/usr/src/grml(|/|/*)'   profile grml
-#   zstyle ':chpwd:profiles:/usr/src/debian(|/|/*)' profile debian
-#   chpwd_profiles
-#
-# For details see the `grmlzshrc.5' manual page.
 function chpwd_profiles () {
     local profile context
     local -i reexecute
@@ -1608,9 +1179,6 @@ function chpwd_profiles () {
 
 chpwd_functions=( ${chpwd_functions} chpwd_profiles )
 
-# Prompt setup for grml:
-
-# set colors for use in prompts.
 BLUE="%F{blue}"
 RED="%F{red}"
 GREEN="%F{green}"
@@ -1620,23 +1188,9 @@ YELLOW="%F{yellow}"
 WHITE="%F{white}"
 NO_COLOR="%f"
 
-# First, the easy ones: PS2..4:
-
-# secondary prompt, printed when the shell needs more information to complete a
-# command.
 PS2='\`%_> '
-# selection prompt used within a select loop.
 PS3='?# '
-# the execution trace prompt (setopt xtrace). default: '+%N:%i>'
 PS4='+%N:%i:%_> '
-
-# Some additional features to use with our prompt:
-#
-#    - battery status
-#    - debian_chroot
-#    - vcs_info setup and version specific fixes
-
-# display battery status on right side of prompt using 'GRML_DISPLAY_BATTERY=1' in .zshrc.pre
 
 function battery () {
 if [[ $GRML_DISPLAY_BATTERY -gt 0 ]] ; then
@@ -1649,7 +1203,6 @@ if [[ $GRML_DISPLAY_BATTERY -gt 0 ]] ; then
     elif isdarwin ; then
         batterydarwin
     else
-        #not yet supported
         GRML_DISPLAY_BATTERY=0
     fi
 fi
@@ -1679,7 +1232,7 @@ if (( $#batteries > 0 )) ; then
                 GRML_BATTERY_LEVEL+=" v"
             fi
             ;;
-        *) # Full, Unknown
+        *)
             GRML_BATTERY_LEVEL+=" ="
             ;;
         esac
@@ -1768,12 +1321,9 @@ if [[ -n $table[2] ]] ; then
 fi
 }
 
-# set variable debian_chroot if running in a chroot with /etc/debian_chroot
 if [[ -z "$debian_chroot" ]] && [[ -r /etc/debian_chroot ]] ; then
     debian_chroot=$(</etc/debian_chroot)
 fi
-
-# gather version control information for inclusion in a prompt
 
 if zrcautoload vcs_info; then
     zstyle ':vcs_info:*' max-exports 2
@@ -1812,7 +1362,6 @@ function grml_vcs_info_toggle_colour () {
 
 function grml_vcs_info_set_formats () {
     emulate -L zsh
-    #setopt localoptions xtrace
     local mode=$1 AF F BF
     if [[ $mode == coloured ]]; then
         AF=${grml_vcs_coloured_formats[actionformat]}
@@ -1832,25 +1381,11 @@ function grml_vcs_info_set_formats () {
     return 0
 }
 
-# Change vcs_info formats for the grml prompt. The 2nd format sets up
-# $vcs_info_msg_1_ to contain "zsh: repo-name" used to set our screen title.
 if [[ "$TERM" == dumb ]] ; then
     grml_vcs_info_set_formats plain
 else
     grml_vcs_info_set_formats coloured
 fi
-
-# Now for the fun part: The grml prompt themes in `promptsys' mode of operation
-
-# This actually defines three prompts:
-#
-#    - grml
-#    - grml-large
-#    - grml-chroot
-#
-# They all share the same code and only differ with respect to which items they
-# contain. The main source of documentation is the `prompt_grml_help' function
-# below, which gets called when the user does this: prompt -h grml
 
 function prompt_grml_help () {
     <<__EOF0__
@@ -1971,9 +1506,6 @@ function prompt_grml-large_setup () {
     grml_prompt_setup grml-large
 }
 
-# These maps define default tokens and pre-/post-decoration for items to be
-# used within the themes. All defaults may be customised in a context sensitive
-# matter by using zsh's `zstyle' mechanism.
 typeset -gA grml_prompt_pre_default \
             grml_prompt_post_default \
             grml_prompt_token_default \
@@ -2224,8 +1756,6 @@ function grml_prompt_addto () {
             *) REPLY="$new" ;;
             esac
         fi
-        # Strip volatile characters per item. This is off by default. See the
-        # global stripping code a few lines below for details.
         if [[ -o prompt_subst ]] && zstyle -t ":prompt:${grmltheme}:${lr}:items:$it" \
                                            strip-sensitive-characters
         then
@@ -2234,10 +1764,6 @@ function grml_prompt_addto () {
         typeset -g "${target}=${(P)target}${apre}${REPLY}${apost}"
     done
 
-    # Per default, strip volatile characters (in the prompt_subst case)
-    # globally. If the option is off, the style has no effect. For more
-    # control, this can be turned off and stripping can be configured on a
-    # per-item basis (see above).
     if [[ -o prompt_subst ]] && zstyle -T ":prompt:${grmltheme}:${lr}:setup" \
                                        strip-sensitive-characters
     then
@@ -2301,11 +1827,7 @@ function grml_prompt_fallback () {
 
 if zrcautoload promptinit && promptinit 2>/dev/null ; then
     grml_status_feature promptinit 0
-    # Since we define the required functions in here and not in files in
-    # $fpath, we need to stick the theme's name into `$prompt_themes'
-    # ourselves, since promptinit does not pick them up otherwise.
     prompt_themes+=( grml grml-chroot grml-large )
-    # Also, keep the array sorted...
     prompt_themes=( "${(@on)prompt_themes}" )
 else
     grml_status_feature promptinit 1
@@ -2330,7 +1852,6 @@ elif (( EUID == 0 )); then
     zstyle ':prompt:grml(|-large|-chroot):*:items:user' pre '%B%F{red}'
 fi
 
-# Finally enable one of the prompts.
 if [[ -n $GRML_CHROOT ]]; then
     prompt grml-chroot
 elif [[ $GRMLPROMPT -gt 0 ]]; then
@@ -2339,10 +1860,7 @@ else
     prompt grml
 fi
 
-# make sure to use right prompt only when not running a command
 setopt transient_rprompt
-
-# Terminal-title wizardry
 
 function ESC_print () {
     info_print $'\ek' $'\e\\' "$@"
@@ -2362,8 +1880,6 @@ function info_print () {
 }
 
 function grml_reset_screen_title () {
-    # adjust title of xterm
-    # see http://www.faqs.org/docs/Linux-mini/Xterm-Title.html
     [[ ${NOTITLE:-} -gt 0 ]] && return 0
     case $TERM in
         (xterm*|rxvt*|alacritty|foot)
@@ -2383,8 +1899,6 @@ function grml_vcs_to_screen_title () {
 }
 
 function grml_cmd_to_screen_title () {
-    # get the name of the currently running program to set screen window title
-    # if running in a screen.
     if [[ "$TERM" == screen* ]] ; then
         local CMD="${1[(wr)^(*=*|sudo|ssh|-*)]}"
         ESC_print ${CMD}
@@ -2408,8 +1922,6 @@ if [[ $NOPRECMD -eq 0 ]]; then
     fi
 fi
 
-# 'hash' some often used directories
-#d# start
 hash -d deb=/var/cache/apt/archives
 hash -d doc=/usr/share/doc
 hash -d linux=/lib/modules/$(command uname -r)/build/
@@ -2417,9 +1929,7 @@ hash -d log=/var/log
 hash -d slog=/var/log/syslog
 hash -d src=/usr/src
 hash -d www=/var/www
-#d# end
 
-# some aliases
 if check_com -c screen ; then
     SCREENRC=screenrc
     if [ "${${${$(screen -v)#*version* }%% *}%%.*}" = 4 ]; then
@@ -2432,17 +1942,11 @@ if check_com -c screen ; then
     fi
 fi
 
-# do we have GNU ls with color-support?
 if [[ "$TERM" != dumb ]]; then
-    #a1# List files with colors (\kbd{ls \ldots})
     alias ls="command ls ${ls_options:+${ls_options[*]}}"
-    #a1# List all files, with colors (\kbd{ls -la \ldots})
     alias la="command ls -la ${ls_options:+${ls_options[*]}}"
-    #a1# List files with long colored list, without dotfiles (\kbd{ls -l \ldots})
     alias ll="command ls -l ${ls_options:+${ls_options[*]}}"
-    #a1# List files with long colored list, human readable sizes (\kbd{ls -hAl \ldots})
     alias lh="command ls -hAl ${ls_options:+${ls_options[*]}}"
-    #a1# List files with long colored list, append qualifier to filenames (\kbd{ls -l \ldots})\\&\quad(\kbd{/} for directories, \kbd{@} for symlinks ...)
     alias l="command ls -l ${ls_options:+${ls_options[*]}}"
 else
     alias la='command ls -la'
@@ -2451,7 +1955,6 @@ else
     alias l='command ls -l'
 fi
 
-# use ip from iproute2 with color support
 if ip -color=auto addr show dev lo >/dev/null 2>&1; then
     alias ip='command ip -color=auto'
 fi
@@ -2462,12 +1965,10 @@ fi
 
 alias ...='cd ../../'
 
-# generate alias named "$KERNELVERSION-reboot" so you can use boot with kexec:
 if [[ -x /sbin/kexec ]] && [[ -r /proc/cmdline ]] ; then
     alias "$(uname -r)-reboot"="kexec -l --initrd=/boot/initrd.img-"$(uname -r)" --command-line=\"$(cat /proc/cmdline)\" /boot/vmlinuz-"$(uname -r)""
 fi
 
-#f1# Hints for the use of zsh on grml
 function zsh-help () {
     print "$bg[white]$fg[black]
 zsh-help - hints for use of zsh on grml
@@ -2535,23 +2036,15 @@ Please report wishes + bugs to the grml-team: http://grml.org/bugs/
 Enjoy your grml system with the zsh!$reset_color"
 }
 
-# debian stuff
 if grep -q -e '^ID=debian$' -e '^ID_LIKE=.*debian' /etc/os-release 2>/dev/null ; then
     if [[ -z "$GRML_NO_APT_ALIASES" ]]; then
-        #a3# Execute \kbd{apt-cache policy}
         alias acp='apt-cache policy'
         if check_com -c apt ; then
-          #a3# Execute \kbd{apt search}
           alias acs='apt search'
-          #a3# Execute \kbd{apt show}
           alias acsh='apt show'
-          #a3# Execute \kbd{apt dist-upgrade}
           salias adg="apt dist-upgrade"
-          #a3# Execute \kbd{apt upgrade}
           salias ag="apt upgrade"
-          #a3# Execute \kbd{apt install}
           salias agi="apt install"
-          #a3# Execute \kbd{apt update}
           salias au="apt update"
         else
           alias acs='apt-cache search'
@@ -2562,17 +2055,13 @@ if grep -q -e '^ID=debian$' -e '^ID_LIKE=.*debian' /etc/os-release 2>/dev/null ;
           salias au="apt-get update"
         fi
         if check_com -c aptitude ; then
-          #a3# Execute \kbd{aptitude install}
           salias ati="aptitude install"
-          #a3# Execute \kbd{aptitude update ; aptitude safe-upgrade}
           salias -a up="aptitude update ; aptitude safe-upgrade"
         fi
         if check_com -c dpkg-buildpackage ; then
-          #a3# Execute \kbd{dpkg-buildpackage}
           alias dbp='dpkg-buildpackage'
         fi
         if check_com -c grep-excuses ; then
-          #a3# Execute \kbd{grep-excuses}
           alias ge='grep-excuses'
         fi
         if check_com -c apt-file ; then
@@ -2581,39 +2070,30 @@ if grep -q -e '^ID=debian$' -e '^ID_LIKE=.*debian' /etc/os-release 2>/dev/null ;
         fi
     fi
 
-    # get a root shell as normal user in live-cd mode:
     if isgrmlcd && [[ $UID -ne 0 ]] ; then
        alias su="sudo su"
     fi
 
 fi
 
-# use /var/log/syslog iff present, fallback to journalctl otherwise
 if [ -e /var/log/syslog ] ; then
-  #a1# Take a look at the syslog: \kbd{\$PAGER /var/log/syslog || journalctl}
-  salias llog="$PAGER /var/log/syslog"     # take a look at the syslog
-  #a1# Take a look at the syslog: \kbd{tail -f /var/log/syslog || journalctl}
-  salias tlog="tail --follow=name /var/log/syslog"    # follow the syslog
+  salias llog="$PAGER /var/log/syslog"
+  salias tlog="tail --follow=name /var/log/syslog"
 elif check_com -c journalctl ; then
   salias llog="journalctl"
   salias tlog="journalctl -f"
 fi
 
-# sort installed Debian-packages by size
 if check_com -c dpkg-query ; then
-    #a3# List installed Debian-packages sorted by size
     alias debs-by-size="dpkg-query -Wf 'x \${Installed-Size} \${Package} \${Status}\n' | sed -ne '/^x  /d' -e '/^x \(.*\) install ok installed$/s//\1/p' | sort -nr"
 fi
 
 if isgrmlcd; then
-    # No core dumps: important for a live-cd-system
     limit -s core 0
 fi
 
-# grmlstuff
 function grmlstuff () {
     if [ -r /etc/grml_version ]; then
-      #a1# Output version of running grml
       alias grml-version='cat /etc/grml_version'
     fi
 
@@ -2625,20 +2105,11 @@ function grmlstuff () {
     fi
 }
 
-# now run the functions
 isgrml && grmlstuff
 grmlcomp
 
-# keephack
 xsource "/etc/zsh/keephack"
 
-# wonderful idea of using "e" glob qualifier by Peter Stephenson
-# You use it as follows:
-# $ NTREF=/reference/file
-# $ ls -l *(e:nt:)
-# This lists all the files in the current directory newer than the reference file.
-# You can also specify the reference file inline; note quotes:
-# $ ls -l *(e:'nt ~/.zshenv':)
 function nt () {
     if [[ -n $1 ]] ; then
         local NTREF=${~1}
@@ -2646,51 +2117,9 @@ function nt () {
     [[ $REPLY -nt $NTREF ]]
 }
 
-# shell functions
-
-#f1# Reload an autoloadable function
 function freload () { while (( $# )); do; unfunction $1; autoload -U $1; shift; done }
 compdef _functions freload
 
-#
-# Usage:
-#
-#      e.g.:   a -> b -> c -> d  ....
-#
-#      sll a
-#
-#
-#      if parameter is given with leading '=', lookup $PATH for parameter and resolve that
-#
-#      sll =java
-#
-#      Note: limit for recursive symlinks on linux:
-#            http://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/tree/fs/namei.c?id=refs/heads/master#l808
-#            This limits recursive symlink follows to 8,
-#            while limiting consecutive symlinks to 40.
-#
-#      When resolving and displaying information about symlinks, no check is made
-#      that the displayed information does make any sense on your OS.
-#      We leave that decission to the user.
-#
-#      The zstat module is used to detect symlink loops.
-#      When a symlink loop is detected, a warning ist printed and further processing is stopped.
-#
-#      Module zstat is loaded by default in grml zshrc, no extra action needed for that.
-#
-#      Known bugs:
-#      If you happen to come across a symlink that points to a destination on another partition
-#      with the same inode number, that will be marked as symlink loop though it is not.
-#      Two hints for this situation:
-#      I)  Play lottery the same day, as you seem to be rather lucky right now.
-#      II) Send patches.
-#
-#      return status:
-#      0 upon success
-#      1 file/dir not accesible
-#      2 symlink loop detected
-#
-#f1# List symlinks in detail (more detailed version of 'readlink -f', 'whence -s' and 'namei -l')
 function sll () {
     if [[ -z ${1} ]] ; then
         printf 'Usage: %s <symlink(s)>\n' "${0}"
@@ -2745,21 +2174,18 @@ function sll () {
 }
 
 if check_com -c $PAGER ; then
-    #f3# View Debian's changelog of given package(s)
     function dchange () {
         emulate -L zsh
         [[ -z "$1" ]] && printf 'Usage: %s <package_name(s)>\n' "$0" && return 1
 
         local package
 
-        # `less` as $PAGER without e.g. `|lesspipe %s` inside $LESSOPEN can't properly
-        # read *.gz files, try to detect this to use vi instead iff available
         local viewer
 
         if [[ ${$(typeset -p PAGER)[2]} = -a ]] ; then
-          viewer=($PAGER)    # support PAGER=(less -Mr) but leave array untouched
+          viewer=($PAGER)
         else
-          viewer=(${=PAGER}) # support PAGER='less -Mr'
+          viewer=(${=PAGER})
         fi
 
         if [[ ${viewer[1]:t} = less ]] && [[ -z "${LESSOPEN}" ]] && check_com vi ; then
@@ -2768,8 +2194,6 @@ if check_com -c $PAGER ; then
 
         for package in "$@" ; do
             if [[ -f /usr/share/doc/${package} ]] ; then
-                # Allow opening specific changelog file.
-                # example: dchange $PACKAGE/changelog.md.gz
                 $viewer /usr/share/doc/${package}
             elif [[ -r /usr/share/doc/${package}/changelog.Debian.gz ]] ; then
                 $viewer /usr/share/doc/${package}/changelog.Debian.gz
@@ -2793,7 +2217,6 @@ if check_com -c $PAGER ; then
     function _dchange () { _files -W /usr/share/doc -g "*changelog*" }
     compdef _dchange dchange
 
-    #f3# View Debian's NEWS of a given package
     function dnews () {
         emulate -L zsh
         if [[ -r /usr/share/doc/$1/NEWS.Debian.gz ]] ; then
@@ -2810,12 +2233,9 @@ if check_com -c $PAGER ; then
     function _dnews () { _files -W /usr/share/doc -/ }
     compdef _dnews dnews
 
-    #f3# View Debian's README of a given package
     function dreadme () {
         emulate -L zsh
         if [[ -f /usr/share/doc/$1 ]] ; then
-            # Allow opening specific file. 
-            # example: dreadme $PACKAGE/README.md.gz
             $PAGER /usr/share/doc/$1
         elif [[ -r /usr/share/doc/$1/README.Debian ]] ; then
             $PAGER /usr/share/doc/$1/README.Debian
@@ -2829,7 +2249,6 @@ if check_com -c $PAGER ; then
     function _dreadme () { _files -W /usr/share/doc -g "*README*" }
     compdef _dreadme dreadme
 
-    #f3# View Debian's copyright of a given package
     function dcopyright () {
         emulate -L zsh
         if [[ -r /usr/share/doc/$1/copyright ]] ; then
@@ -2842,7 +2261,6 @@ if check_com -c $PAGER ; then
     function _dcopyright () { _files -W /usr/share/doc -/ }
     compdef _dcopyright dcopyright
 
-    #f3# View upstream's changelog of a given package
     function uchange () {
         emulate -L zsh
         if [[ -r /usr/share/doc/$1/changelog.gz ]] ; then
@@ -2856,33 +2274,23 @@ if check_com -c $PAGER ; then
     compdef _uchange uchange
 fi
 
-# zsh profiling
 function profile () {
     ZSH_PROFILE_RC=1 zsh "$@"
 }
 
-#f1# Edit an alias via zle
 function edalias () {
     [[ -z "$1" ]] && { echo "Usage: edalias <alias_to_edit>" ; return 1 } || vared aliases'[$1]' ;
 }
 compdef _aliases edalias
 
-#f1# Edit a function via zle
 function edfunc () {
     [[ -z "$1" ]] && { echo "Usage: edfunc <function_to_edit>" ; return 1 } || zed -f "$1" ;
 }
 compdef _functions edfunc
 
-# use it e.g. via 'Restart apache2'
-#m# f6 Start() \kbd{service \em{process}}\quad\kbd{start}
-#m# f6 Restart() \kbd{service \em{process}}\quad\kbd{restart}
-#m# f6 Stop() \kbd{service \em{process}}\quad\kbd{stop}
-#m# f6 Reload() \kbd{service \em{process}}\quad\kbd{reload}
-#m# f6 Force-Reload() \kbd{service \em{process}}\quad\kbd{force-reload}
-#m# f6 Status() \kbd{service \em{process}}\quad\kbd{status}
 if [[ -d /etc/init.d ]] ; then
     function __start_stop () {
-        local action_="${1:l}"  # e.g Start/Stop/Restart
+        local action_="${1:l}"
         local service_="$2"
         local param_="$3"
 
@@ -2906,7 +2314,6 @@ if [[ -d /etc/init.d ]] ; then
     builtin unset -v i
 fi
 
-#f1# Provides useful information on globbing
 function H-Glob () {
     echo -e "
     /      directories
@@ -2947,7 +2354,6 @@ function H-Glob () {
 }
 alias help-zshglob=H-Glob
 
-# grep for running process, like: 'any vim'
 function any () {
     emulate -L zsh
     unsetopt KSH_ARRAYS
@@ -2959,9 +2365,6 @@ function any () {
     fi
 }
 
-
-# After resuming from suspend, system is paging heavily, leading to very bad interactivity.
-# taken from $LINUX-KERNELSOURCE/Documentation/power/swsusp.txt
 [[ -r /proc/1/maps ]] && \
 function deswap () {
     print 'Reading /proc/[0-9]*/maps and sending output to /dev/null, this might take a while.'
@@ -2969,13 +2372,6 @@ function deswap () {
     print 'Finished, running "swapoff -a; swapon -a" may also be useful.'
 }
 
-# a wrapper for vim, that deals with title setting
-#   VIM_OPTIONS
-#       set this array to a set of options to vim you always want
-#       to have set when calling vim (in .zshrc.local), like:
-#           VIM_OPTIONS=( -p )
-#       This will cause vim to send every file given on the
-#       commandline to be send to it's own tab (needs vim7).
 if check_com vim; then
     function vim () {
         VIM_PLEASE_SET_TITLE='yes' command vim ${VIM_OPTIONS} "$@"
@@ -3017,12 +2413,8 @@ function ssl-cert-info () {
     ssl-cert-fingerprints $1
 }
 
-# make sure our environment is clean regarding colors
 builtin unset -v BLUE RED GREEN CYAN YELLOW MAGENTA WHITE NO_COLOR
 
-# "persistent history"
-# just write important commands you always need to $GRML_IMPORTANT_COMMANDS
-# defaults for backward compatibility to ~/.important_commands
 if [[ -r ~/.important_commands ]] ; then
     GRML_IMPORTANT_COMMANDS=~/.important_commands
 else
@@ -3030,74 +2422,41 @@ else
 fi
 [[ -r ${GRML_IMPORTANT_COMMANDS} ]] && builtin fc -R ${GRML_IMPORTANT_COMMANDS}
 
-# load the lookup subsystem if it's available on the system
 zrcautoload lookupinit && lookupinit
 
-# variables
-
-# set terminal property (used e.g. by msgid-chooser)
 case "${COLORTERM}" in
   truecolor)
-    # do not overwrite
     ;;
   *)
     export COLORTERM="yes"
     ;;
 esac
 
-# aliases
-
-# general
-#a2# Execute \kbd{du -sch}
 [[ -n "$GRML_NO_SMALL_ALIASES" ]] || alias da='du -sch'
 
-# listing stuff
-#a2# Execute \kbd{ls -lSrah}
 alias dir="command ls -lSrah"
-#a2# Only show dot-directories
 alias lad='command ls -d .*(/)'
-#a2# Only show dot-files
 alias lsa='command ls -a .*(.)'
-#a2# Only files with setgid/setuid/sticky flag
 alias lss='command ls -l *(s,S,t)'
-#a2# Only show symlinks
 alias lsl='command ls -l *(@)'
-#a2# Display only executables
 alias lsx='command ls -l *(*)'
-#a2# Display world-{readable,writable,executable} files
 alias lsw='command ls -ld *(R,W,X.^ND/)'
-#a2# Display the ten biggest files
 alias lsbig="command ls -flh *(.OL[1,10])"
-#a2# Only show directories
 alias lsd='command ls -d *(/)'
-#a2# Only show empty directories
 alias lse='command ls -d *(/^F)'
-#a2# Display the ten newest files
 alias lsnew="command ls -rtlh *(D.om[1,10])"
-#a2# Display the ten oldest files
 alias lsold="command ls -rtlh *(D.Om[1,10])"
-#a2# Display the ten smallest files
 alias lssmall="command ls -Srl *(.oL[1,10])"
-#a2# Display the ten newest directories and ten newest .directories
 alias lsnewdir="command ls -rthdl *(/om[1,10]) .*(D/om[1,10])"
-#a2# Display the ten oldest directories and ten oldest .directories
 alias lsolddir="command ls -rthdl *(/Om[1,10]) .*(D/Om[1,10])"
 
-# some useful aliases
-#a2# Remove current empty directory. Execute \kbd{cd ..; rmdir \$OLDCWD}
 alias rmcdir='cd ..; rmdir $OLDPWD || cd $OLDPWD'
 
-#a2# ssh with StrictHostKeyChecking=no \\&\quad and UserKnownHostsFile unset
 alias insecssh='ssh -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null"'
-#a2# scp with StrictHostKeyChecking=no \\&\quad and UserKnownHostsFile unset
 alias insecscp='scp -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null"'
 
-#a2# lsblk (list block devices) with the most useful columns
 alias llblk="lsblk -o +LABEL,PARTLABEL,UUID,FSTYPE,SERIAL"
 
-# useful functions
-
-#f5# Backup \kbd{file_or_folder {\rm to} file_or_folder\_timestamp}
 function bk () {
     emulate -L zsh
     local current_date=$(date -u "+%Y%m%dT%H%M%SZ")
@@ -3172,13 +2531,11 @@ return 0;;
     return $result
 }
 
-#f5# cd to directory and list files
 function cl () {
     emulate -L zsh
     cd $1 && ls -a
 }
 
-# smart cd function, allows switching to /etc when running 'cd /etc/fstab'
 function cd () {
     if (( ${#argv} == 1 )) && [[ -f ${1} ]]; then
         [[ ! -e ${1:h} ]] && return 1
@@ -3189,7 +2546,6 @@ function cd () {
     fi
 }
 
-#f5# Create Directory and \kbd{cd} to it
 function mkcd () {
     if (( ARGC != 1 )); then
         printf 'usage: mkcd <new-directory>\n'
@@ -3203,13 +2559,10 @@ function mkcd () {
     builtin cd "$1"
 }
 
-#f5# Create temporary directory and \kbd{cd} to it
 function cdt () {
     local -a cdttemplate
     if [ "$#" -eq 1 ]; then
         if isfreebsd; then
-            # mktemp(1) on FreeBSD doesn't behave the same, cf.
-            # https://man.freebsd.org/cgi/man.cgi?query=mktemp#OPTIONS
             cdttemplate=(-t "$1")
         else
             cdttemplate=(-t "$1".XXXXXXX)
@@ -3219,45 +2572,29 @@ function cdt () {
     builtin pwd
 }
 
-#f5# List files which have been accessed within the last {\it n} days, {\it n} defaults to 1
 function accessed () {
     emulate -L zsh
     print -l -- *(a-${1:-1})
 }
 
-#f5# List files which have been changed within the last {\it n} days, {\it n} defaults to 1
 function changed () {
     emulate -L zsh
     print -l -- *(c-${1:-1})
 }
 
-#f5# List files which have been modified within the last {\it n} days, {\it n} defaults to 1
 function modified () {
     emulate -L zsh
     print -l -- *(m-${1:-1})
 }
-# modified() was named new() in earlier versions, add an alias for backwards compatibility
 check_com new || alias new=modified
 
-# use colors when GNU grep with color-support
 if (( $#grep_options > 0 )); then
     o=${grep_options:+"${grep_options[*]}"}
-    #a2# Execute \kbd{grep -{}-color=auto}
     alias grep='grep '$o
     alias egrep='egrep '$o
     unset o
 fi
 
-# Translate DE<=>EN
-# 'translate' looks up a word in a file with language-to-language
-# translations (field separator should be " : "). A typical wordlist looks
-# like the following:
-#  | english-word : german-translation
-# It's also only possible to translate english to german but not reciprocal.
-# Use the following oneliner to reverse the sort order:
-#  $ awk -F ':' '{ print $2" : "$1" "$3 }' \
-#    /usr/local/lib/words/en-de.ISO-8859-1.vok > ~/.translate/de-en.ISO-8859-1.vok
-#f5# Translates a word
 if ! check_com -c trans; then
   function trans () {
       emulate -L zsh
@@ -3276,9 +2613,6 @@ if ! check_com -c trans; then
   }
 fi
 
-# Usage: simple-extract <file>
-# Using option -d deletes the original archive file.
-#f5# Smart archive extractor
 function simple-extract () {
     emulate -L zsh
     setopt extended_glob noclobber
@@ -3450,7 +2784,6 @@ function _simple_extract () {
 compdef _simple_extract simple-extract
 [[ -n "$GRML_NO_SMALL_ALIASES" ]] || alias se=simple-extract
 
-#f5# Show "public" IP address of current system on stdout. Requires network access and curl(1).
 function myip () {
     if [[ $# == 0 ]] || [[ $# == 1 && $1 == "-4" ]] || [[ $# == 1 && $1 == "-6" ]] ; then
         curl "$@" https://myip.grml.org -H 'User-Agent: grml-etc-core-zshrc'
@@ -3460,7 +2793,6 @@ function myip () {
     fi
 }
 
-#f5# Change the xterm title from within GNU-screen
 function xtrename () {
     emulate -L zsh
     if [[ $1 != "-f" ]] ; then
@@ -3482,7 +2814,6 @@ function xtrename () {
     return 0
 }
 
-#f2# Find history events by search pattern and list them by date.
 function whatwhen () {
     emulate -L zsh
     local usage help ident format_l format_s first_char remain first last
@@ -3491,13 +2822,9 @@ function whatwhen () {
     ident=${(l,${#${:-Usage: }},, ,)}
     format_l="${ident}%s\t\t\t%s\n"
     format_s="${format_l//(\\t)##/\\t}"
-    # Make the first char of the word to search for case
-    # insensitive; e.g. [aA]
     first_char=[${(L)1[1]}${(U)1[1]}]
     remain=${1[2,-1]}
-    # Default search range is `-100'.
     first=${2:-\-100}
-    # Optional, just used for `<first> <last>' given.
     last=$3
     case $1 in
         ("")
@@ -3522,53 +2849,30 @@ function whatwhen () {
             printf '%s\n%s\n\n' ${usage} ${help} && return 1
         ;;
         (*)
-            # -l list results on stout rather than invoking $EDITOR.
-            # -i Print dates as in YYYY-MM-DD.
-            # -m Search for a - quoted - pattern within the history.
             fc -li -m "*${first_char}${remain}*" $first $last
         ;;
     esac
 }
 
-# mercurial related stuff
 if check_com -c hg ; then
-    # gnu like diff for mercurial
-    # http://www.selenic.com/mercurial/wiki/index.cgi/TipsAndTricks
-    #f5# GNU like diff for mercurial
     function hgdi () {
         emulate -L zsh
         local i
         for i in $(hg status -marn "$@") ; diff -ubwd <(hg cat "$i") "$i"
     }
 
-    # execute commands on the versioned patch-queue from the current repos
     [[ -n "$GRML_NO_SMALL_ALIASES" ]] || alias mq='hg -R $(readlink -f $(hg root)/.hg/patches)'
 
-    # diffstat for specific version of a mercurial repository
-    #   hgstat      => display diffstat between last revision and tip
-    #   hgstat 1234 => display diffstat between revision 1234 and tip
-    #f5# Diffstat for specific version of a mercurial repos
     function hgstat () {
         emulate -L zsh
         [[ -n "$1" ]] && hg diff -r $1 -r tip | diffstat || hg export tip | diffstat
     }
 
-fi # end of check whether we have the 'hg'-executable
+fi
 
-# disable bracketed paste mode for dumb terminals
 [[ "$TERM" == dumb ]] && unset zle_bracketed_paste
 
-# grml-small cleanups and workarounds
-
-# The following is used to remove zsh-config-items that do not work
-# in grml-small by default.
-# If you do not want these adjustments (for whatever reason), set
-# $GRMLSMALL_SPECIFIC to 0 in your .zshrc.pre file (which this configuration
-# sources if it is there).
-
 if (( GRMLSMALL_SPECIFIC > 0 )) && isgrmlsmall ; then
-
-    # Clean up
 
     unset "abk[V]"
     unalias    'V'      &> /dev/null
@@ -3576,13 +2880,9 @@ if (( GRMLSMALL_SPECIFIC > 0 )) && isgrmlsmall ; then
     unfunction viless   &> /dev/null
     unfunction 2html    &> /dev/null
 
-    # manpages are not in grmlsmall
     unfunction manzsh   &> /dev/null
     unfunction man2     &> /dev/null
 
-    # Workarounds
-
-    # See https://github.com/grml/grml/issues/56
     if ! [[ -x ${commands[dig]} ]]; then
         function dig_after_all () {
             unfunction dig
@@ -3615,17 +2915,3 @@ fi
 zrclocal
 
 unfunction grml_status_feature
-
-## genrefcard.pl settings
-
-### doc strings for external functions from files
-#m# f5 grml-wallpaper() Sets a wallpaper (try completion for possible values)
-
-### example: split functions-search 8,16,24,32
-#@# split functions-search 8
-
-## END OF FILE #################################################################
-# vim:filetype=zsh foldmethod=marker autoindent expandtab shiftwidth=4
-# Local variables:
-# mode: sh
-# End:

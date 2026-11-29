@@ -1,0 +1,5 @@
+soft-clip=false
+soft-clip-knee=0.9
+rate-default-unit=st
+always-tabbed=false
+sort-ignore-articles=true

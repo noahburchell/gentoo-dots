@@ -1,0 +1,9 @@
+polkit.addRule(function(action, subject) {
+	var ok = [ "filesystem-mount", "filesystem-mount-system", "filesystem-mount-other-seat",
+		"filesystem-unmount-others", "encrypted-unlock", "encrypted-unlock-system",
+		"eject-media", "eject-media-system", "power-off-drive", "power-off-drive-system" ];
+
+	if (subject.isInGroup("wheel") && action.id.indexOf("org.freedesktop.udisks2.") == 0 &&
+	    ok.indexOf(action.id.substring(24)) >= 0)
+		return polkit.Result.YES;
+});

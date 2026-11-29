@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Discord
+Comment=All-in-one voice and text chat for gamers
+Icon=discord
+Categories=Network;InstantMessaging;
+Exec=env -u DISPLAY /usr/bin/discord --ozone-platform=wayland --enable-features=UseOzonePlatform %U
+TryExec=/usr/bin/discord
+StartupWMClass=discord
+MimeType=x-scheme-handler/discord;

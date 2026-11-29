@@ -5,6 +5,10 @@ image/png=firefox.desktop;
 image/svg+xml=firefox.desktop;
 text/plain=emacs.desktop;
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop;
+x-scheme-handler/discord=discord.desktop;
+application/xhtml+xml=emacs.desktop;firefox.desktop;
+image/webp=firefox.desktop;
+image/gif=firefox.desktop;
 
 [Default Applications]
 application/x-zerosize=emacs.desktop;
@@ -12,4 +16,10 @@ image/jpeg=firefox.desktop;
 image/png=firefox.desktop;
 image/svg+xml=firefox.desktop;
 text/plain=emacs.desktop;
-x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+text/html=firefox.desktop;
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler/https=firefox.desktop;
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop;
+x-scheme-handler/discord=discord.desktop;
+image/webp=firefox.desktop
+image/gif=firefox.desktop

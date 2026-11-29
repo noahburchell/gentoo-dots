@@ -1,0 +1,279 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+hist=${XDG_STATE_HOME:-$HOME/.local/state}/clip/history
+max_entries=200
+max_chars=262144
+preview_chars=120
+mark=$'\x01'
+pass_len=24
+pass_classes=3
+
+usage() {
+	cat <<'USAGE'
+usage: clip COMMAND [FILE]
+
+  store       read an entry from stdin and move it to the top of the history
+  pick        choose an entry with fuzzel, copy it and paste it into the focused window
+  image FILE  copy FILE as an image and add its path to the history
+  list        print the history as previews, newest first
+  clear       empty the history
+  --help      display this help and exit
+
+store is meant to run as wl-paste --no-newline --type text --watch clip store
+an image entry shows as the file name, pick copies the file where the window
+takes images and types the path in a terminal
+the history lives in $XDG_STATE_HOME/clip/history and keeps 200 entries at most
+USAGE
+}
+
+die() {
+	printf 'clip: %s\n' "$*" >&2
+	exit 1
+}
+
+usage_error() {
+	printf 'clip: %s\n' "$*" >&2
+	usage >&2
+	exit 2
+}
+
+lock() {
+	mkdir -p -- "${hist%/*}"
+	exec 9>"$hist.lock"
+	flock 9
+}
+
+load() {
+	entries=()
+	if [ -s "$hist" ]; then
+		mapfile -d '' -t entries < "$hist"
+	fi
+}
+
+save() {
+	if [ $# -eq 0 ]; then
+		: > "$hist.tmp"
+	else
+		printf '%s\0' "$@" > "$hist.tmp"
+	fi
+	mv -f -- "$hist.tmp" "$hist"
+}
+
+others() {
+	local e
+
+	rest=()
+	for e in "${entries[@]}"; do
+		if [ "$e" != "$1" ]; then
+			rest+=("$e")
+		fi
+	done
+}
+
+promote() {
+	others "$1"
+	save "$1" "${rest[@]:0:max_entries-1}"
+}
+
+forget() {
+	others "$1"
+	save "${rest[@]}"
+}
+
+is_image() {
+	[[ $1 == "$mark"* ]]
+}
+
+previews() {
+	local e
+
+	for e in "${entries[@]}"; do
+		if is_image "$e"; then
+			printf '%s\0' "${e##*/}"
+		else
+			printf '%s\0' "${e:0:preview_chars}"
+		fi
+	done | tr -s '[:space:]' ' ' | sed -z 's/^ //; s/ $//'
+}
+
+mime_of() {
+	case ${1##*.} in
+	png)
+		printf image/png
+		;;
+	jpg|jpeg)
+		printf image/jpeg
+		;;
+	webp)
+		printf image/webp
+		;;
+	*)
+		die "$1: unknown image type, expected png, jpg or webp"
+		;;
+	esac
+}
+
+copy_image() {
+	local type
+
+	type=$(mime_of "$1")
+	wl-copy --type "$type" < "$1"
+}
+
+focused_app() {
+	swaymsg -t get_tree | jq -r 'first(.. | objects | select(.focused == true) | .app_id // .window_properties.class // "")'
+}
+
+paste_into() {
+	case $1 in
+	foot|footclient)
+		wtype -M ctrl -M shift v -m shift -m ctrl
+		;;
+	emacs)
+		wtype -M shift -k Insert -m shift
+		;;
+	*)
+		wtype -M ctrl v -m ctrl
+		;;
+	esac
+}
+
+looks_like_password() {
+	local LC_ALL=C s=${1%$'\n'} classes=0
+
+	if (( ${#s} != pass_len )) || [[ $s == *[![:graph:]]* ]]; then
+		return 1
+	fi
+
+	[[ $s == *[[:upper:]]* ]] && classes=$((classes + 1))
+	[[ $s == *[[:lower:]]* ]] && classes=$((classes + 1))
+	[[ $s == *[[:digit:]]* ]] && classes=$((classes + 1))
+	[[ $s == *[[:punct:]]* ]] && classes=$((classes + 1))
+	(( classes >= pass_classes ))
+}
+
+store() {
+	local entry
+
+	if [ "${CLIPBOARD_STATE:-data}" != data ]; then
+		return 0
+	fi
+
+	entry=$(cat; printf x)
+	entry=${entry%x}
+
+	if [[ $entry != *[![:space:]]* ]] || (( ${#entry} > max_chars )); then
+		return 0
+	fi
+
+	if looks_like_password "$entry"; then
+		return 0
+	fi
+
+	lock
+	load
+	promote "$entry"
+}
+
+image() {
+	local path
+
+	path=$(realpath -- "$1")
+	if [ ! -r "$path" ]; then
+		die "open $path: No such file or directory"
+	fi
+
+	copy_image "$path"
+	lock
+	load
+	promote "$mark$path"
+}
+
+pick_image() {
+	local path=$1 app=$2
+
+	if [ ! -r "$path" ]; then
+		lock
+		load
+		forget "$mark$path"
+		die "open $path: No such file or directory"
+	fi
+
+	case $app in
+	foot|footclient)
+		wtype "$path"
+		;;
+	*)
+		copy_image "$path"
+		paste_into "$app"
+		;;
+	esac
+}
+
+pick() {
+	local i entry app
+
+	load
+	if [ ${#entries[@]} -eq 0 ]; then
+		die 'history is empty'
+	fi
+
+	i=$(previews | fuzzel --dmenu0 --index --prompt 'clip> ') || exit
+	if [[ -z $i || $i == *[!0-9]* ]]; then
+		exit 0
+	fi
+
+	entry=${entries[i]}
+	app=$(focused_app)
+	if is_image "$entry"; then
+		pick_image "${entry#"$mark"}" "$app"
+	else
+		printf '%s' "$entry" | wl-copy
+		paste_into "$app"
+	fi
+
+	lock
+	load
+	promote "$entry"
+}
+
+list() {
+	load
+	previews | tr '\0' '\n' | nl -ba -v0 -w3 -s'  '
+}
+
+clear_history() {
+	lock
+	save
+}
+
+case ${1-} in
+store)
+	store
+	;;
+pick)
+	pick
+	;;
+image)
+	if [ $# -ne 2 ]; then
+		usage_error "image: expected FILE"
+	fi
+	image "$2"
+	;;
+list)
+	list
+	;;
+clear)
+	clear_history
+	;;
+--help)
+	usage
+	;;
+'')
+	usage_error 'missing command'
+	;;
+*)
+	usage_error "unknown command '$1'"
+	;;
+esac

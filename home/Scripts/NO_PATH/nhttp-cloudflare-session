@@ -1,0 +1,213 @@
+#!/bin/sh
+
+set -u
+umask 077
+
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+state_home=${XDG_STATE_HOME:-"$HOME/.local/state"}
+config_file=${NHTTP_CF_CONFIG:-"$config_home/nhttp-cloudflare/config"}
+state_dir="$state_home/nhttp-cloudflare"
+log_file="$state_dir/session.log"
+
+mkdir -p "$state_dir" || exit 1
+
+log()
+{
+	printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*" >>"$log_file"
+}
+
+fatal()
+{
+	log "fatal: $*"
+	printf 'nhttp-cloudflare: %s\n' "$*" >&2
+	exit 1
+}
+
+[ -r "$config_file" ] || fatal "cannot read $config_file"
+
+. "$config_file"
+
+: "${NHTTP_BIN:?set NHTTP_BIN in $config_file}"
+: "${DOCROOT:?set DOCROOT in $config_file}"
+: "${CF_ZONE_ID:?set CF_ZONE_ID in $config_file}"
+: "${CF_RECORD_NAME:?set CF_RECORD_NAME in $config_file}"
+: "${CF_CURL_CONFIG:?set CF_CURL_CONFIG in $config_file}"
+
+CHECK_INTERVAL=${CHECK_INTERVAL:-300}
+CF_TRACE_URL=${CF_TRACE_URL:-https://cloudflare.com/cdn-cgi/trace}
+CF_API_BASE=${CF_API_BASE:-https://api.cloudflare.com/client/v4}
+
+case "$CHECK_INTERVAL" in
+	''|*[!0-9]*) fatal "CHECK_INTERVAL must be an integer" ;;
+esac
+[ "$CHECK_INTERVAL" -ge 60 ] || fatal "CHECK_INTERVAL must be at least 60 seconds"
+
+case "$CF_ZONE_ID" in
+	''|*[!0-9A-Fa-f]*) fatal "CF_ZONE_ID must contain only hexadecimal characters" ;;
+esac
+
+case "$CF_RECORD_NAME" in
+	''|*[!A-Za-z0-9.-]*) fatal "CF_RECORD_NAME contains an unexpected character" ;;
+esac
+
+[ -x "$NHTTP_BIN" ] || fatal "$NHTTP_BIN is not executable"
+[ -d "$DOCROOT" ] || fatal "$DOCROOT is not a directory"
+[ -r "$CF_CURL_CONFIG" ] || fatal "cannot read $CF_CURL_CONFIG"
+
+credential_owner=$(stat -Lc '%u' "$CF_CURL_CONFIG" 2>/dev/null) ||
+	fatal "cannot inspect $CF_CURL_CONFIG"
+credential_mode=$(stat -Lc '%a' "$CF_CURL_CONFIG" 2>/dev/null) ||
+	fatal "cannot inspect $CF_CURL_CONFIG"
+[ "$credential_owner" -eq "$(id -u)" ] ||
+	fatal "$CF_CURL_CONFIG is not owned by the current user"
+case "$credential_mode" in
+	400|600) ;;
+	*) fatal "$CF_CURL_CONFIG must have mode 400 or 600" ;;
+esac
+
+if command -v flock >/dev/null 2>&1; then
+	exec 9>"$state_dir/lock" || fatal "cannot open session lock"
+	flock -n 9 || fatal "another nhttp-cloudflare session is already running"
+fi
+
+valid_ipv4()
+{
+	ip=$1
+	old_ifs=$IFS
+	IFS=.
+	set -- $ip
+	IFS=$old_ifs
+
+	[ "$#" -eq 4 ] || return 1
+	for octet do
+		case "$octet" in
+			''|*[!0-9]*) return 1 ;;
+		esac
+		[ "$octet" -le 255 ] || return 1
+	done
+}
+
+api_errors()
+{
+	printf '%s' "$1" | jq -r '.errors[]?.message // empty' 2>/dev/null |
+		tr '\n' ';' | sed 's/;*$//'
+}
+
+get_wan_ipv4()
+{
+	trace=$(curl --disable -4 --silent --show-error --fail \
+		--connect-timeout 10 --max-time 20 --retry 2 \
+		"$CF_TRACE_URL" 2>>"$log_file") || return 1
+
+	wan_ip=$(printf '%s\n' "$trace" | awk -F= '$1 == "ip" { print $2; exit }')
+	valid_ipv4 "$wan_ip" || return 1
+	printf '%s\n' "$wan_ip"
+}
+
+update_dns()
+{
+	wan_ip=$(get_wan_ipv4) || {
+		log "DDNS: could not determine the public IPv4 address"
+		return 1
+	}
+
+	record_url="$CF_API_BASE/zones/$CF_ZONE_ID/dns_records?type=A&name=$CF_RECORD_NAME"
+	record_json=$(curl --disable --config "$CF_CURL_CONFIG" --request GET \
+		--url "$record_url" 2>>"$log_file") || {
+		message=$(api_errors "${record_json:-}")
+		log "DDNS: Cloudflare record lookup failed${message:+: $message}"
+		return 1
+	}
+
+	record_count=$(printf '%s' "$record_json" |
+		jq -er 'if .success == true then (.result | length) else error("API failure") end' \
+		2>>"$log_file") || {
+		log "DDNS: Cloudflare returned an invalid lookup response"
+		return 1
+	}
+
+	[ "$record_count" -eq 1 ] || {
+		log "DDNS: expected exactly one A record named $CF_RECORD_NAME; found $record_count"
+		return 1
+	}
+
+	record_id=$(printf '%s' "$record_json" | jq -er '.result[0].id' 2>>"$log_file") || return 1
+	current_ip=$(printf '%s' "$record_json" | jq -er '.result[0].content' 2>>"$log_file") || return 1
+	proxied=$(printf '%s' "$record_json" | jq -er '.result[0].proxied' 2>>"$log_file") || return 1
+
+	if [ "$proxied" != true ]; then
+		log "DDNS warning: $CF_RECORD_NAME is not Cloudflare-proxied (orange cloud is off)"
+	fi
+
+	[ "$current_ip" != "$wan_ip" ] || return 0
+
+	payload=$(jq -cn --arg ip "$wan_ip" '{content: $ip}') || return 1
+	patch_url="$CF_API_BASE/zones/$CF_ZONE_ID/dns_records/$record_id"
+	patch_json=$(curl --disable --config "$CF_CURL_CONFIG" --request PATCH \
+		--data "$payload" --url "$patch_url" 2>>"$log_file") || {
+		message=$(api_errors "${patch_json:-}")
+		log "DDNS: Cloudflare update failed${message:+: $message}"
+		return 1
+	}
+
+	printf '%s' "$patch_json" |
+		jq -e --arg ip "$wan_ip" '.success == true and .result.content == $ip' \
+		>/dev/null 2>>"$log_file" || {
+		log "DDNS: Cloudflare did not confirm the requested address"
+		return 1
+	}
+
+	log "DDNS: updated $CF_RECORD_NAME from $current_ip to $wan_ip"
+}
+
+ddns_loop()
+{
+	while :; do
+		update_dns || :
+		sleep "$CHECK_INTERVAL" || return
+	done
+}
+
+case ${1:-} in
+	--once)
+		update_dns
+		exit $?
+		;;
+	--ddns-only)
+		ddns_loop
+		exit $?
+		;;
+	'' )
+		;;
+	*)
+		fatal "usage: $0 [--once|--ddns-only]"
+		;;
+esac
+
+updater_pid=
+server_pid=
+
+cleanup()
+{
+	trap - HUP INT TERM EXIT
+	[ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || :
+	[ -z "$updater_pid" ] || kill "$updater_pid" 2>/dev/null || :
+	[ -z "$server_pid" ] || wait "$server_pid" 2>/dev/null || :
+	[ -z "$updater_pid" ] || wait "$updater_pid" 2>/dev/null || :
+}
+
+trap 'cleanup; exit 0' HUP INT TERM
+trap cleanup EXIT
+
+ddns_loop &
+updater_pid=$!
+
+log "server: starting $NHTTP_BIN with docroot $DOCROOT"
+"$NHTTP_BIN" "$DOCROOT" >>"$log_file" 2>&1 &
+server_pid=$!
+
+wait "$server_pid"
+server_status=$?
+server_pid=
+log "server: nhttp exited with status $server_status"
+exit "$server_status"

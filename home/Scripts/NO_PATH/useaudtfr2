@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+out=/tmp/gentoo-audit.txt
+vdb=/var/db/pkg
+export NOCOLOR=true
+
+section() { printf '\n\n########## %s ##########\n\n' "$1"; }
+
+{
+section "emerge --info"
+emerge --info
+
+section "Graphics / video decode"
+lspci -nnk 2>/dev/null | grep -A3 -Ei 'vga|3d|display'
+echo
+if command -v vainfo >/dev/null 2>&1; then
+  vainfo 2>&1
+else
+  echo "vainfo not installed (media-video/libva-utils)"
+fi
+
+section "World file"
+cat /var/lib/portage/world
+echo
+echo "--- world_sets ---"
+cat /var/lib/portage/world_sets 2>/dev/null
+
+section "/etc/portage config files (make.conf, package.*, env, profile, repos.conf, ...)"
+find /etc/portage \
+  \( -path /etc/portage/patches -o -path /etc/portage/savedconfig -o -path /etc/portage/gnupg \) -prune \
+  -o -type f -print | sort | while IFS= read -r f; do
+    printf '\n----- %s -----\n' "$f"
+    cat "$f"
+done
+
+section "Installed packages: enabled flags, then -disabled flags (disabled l10n_* hidden)"
+for d in "$vdb"/*/*/; do
+  p=${d#"$vdb"/}; p=${p%/}
+  if [ ! -s "$d/IUSE" ]; then echo "$p"; continue; fi
+  u="$d/USE"; [ -f "$u" ] || u=/dev/null
+  awk -v p="$p" '
+    FNR==NR {
+      for (i=1; i<=NF; i++) { f=$i; sub(/^[+-]/, "", f); if (!(f in seen)) { seen[f]=1; order[++n]=f } }
+      next
+    }
+    { for (i=1; i<=NF; i++) on[$i]=1 }
+    END {
+      en=""; dis=""
+      for (i=1; i<=n; i++) {
+        f=order[i]
+        if (f in on) en=en " " f
+        else if (f !~ /^l10n_/) dis=dis " -" f
+      }
+      print p ":" en dis
+    }' "$d/IUSE" "$u"
+done
+
+section "Pending changes: emerge -puvDN --with-bdeps=y @world"
+emerge -puvDN --with-bdeps=y --color=n --nospinner @world 2>&1
+
+section "Orphans: emerge -p --depclean"
+emerge -p --depclean --color=n --nospinner 2>&1
+} > "$out" 2>&1
+
+echo "Done: $out ($(wc -l < "$out") lines)"
