@@ -26,3 +26,4 @@ dev-libs/libglibutil                 ~amd64
 dev-libs/gbinder                     ~amd64
 app-containers/waydroid              ~amd64
 dev-libs/nspr                        ~amd64
+media-video/gpu-screen-recorder      ~amd64

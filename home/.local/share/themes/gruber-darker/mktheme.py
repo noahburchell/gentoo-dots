@@ -246,13 +246,31 @@ row.activatable:selected:hover { background-color: %(accent)s; }
 
 def extract(name):
 	data = subprocess.run(["gresource", "extract", LIB, RES + "/" + name], check=True, capture_output=True).stdout
+	if name.endswith(".svg"):
+		data = re.sub(rb"<!--.*?-->\n?", b"", data, flags=re.S)
+
 	with open(os.path.join(OUT, name), "wb") as f:
 		f.write(data)
+
+def strip_comments(src):
+	src = re.sub(r"/\*.*?\*/", "\x01", src, flags=re.S)
+	for l in src.splitlines():
+		if "\x01" in l and not l.strip("\x01 \t"):
+			continue
+
+		yield l.replace("\x01", "")
 
 def main():
 	os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
 	src = subprocess.run(["gresource", "extract", LIB, RES + "/gtk-contained-dark.css"], check=True, capture_output=True, text=True).stdout
-	lines = [l for l in (convert(l) for l in src.splitlines()) if l is not None]
+	lines = []
+	for l in strip_comments(src):
+		l = convert(l)
+		if l is None or (l == "" and lines and lines[-1] == ""):
+			continue
+
+		lines.append(l)
+
 	with open(os.path.join(OUT, "gtk.css"), "w") as f:
 		f.write("\n".join(lines) + "\n" + EXTRA)
 

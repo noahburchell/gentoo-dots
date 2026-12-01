@@ -8,7 +8,6 @@ dev-util/ostree                      -soup
 net-misc/socat                       -readline
 x11-libs/gtk+                        X
 sys-libs/libseccomp                  python
-media-libs/libsdl3                   opengl
 media-libs/libsdl2                   gles2
 app-text/xmlto                       text
 net-wireless/bluez                   -mesh -obex -udev
@@ -18,11 +17,14 @@ sys-devel/gcc                        graphite vtv
 dev-lang/python                      tk
 llvm-runtimes/clang-runtime          -sanitize
 app-admin/doas                       persist
-media-video/ffmpeg                   zimg x265 svt-av1 lame opus
+media-video/ffmpeg                   zimg x265 svt-av1 lame opus x264 vpx vorbis webp jpegxl libplacebo libsoxr
+media-libs/libheif                   x265 gdk-pixbuf dav1d -kvazaar
+media-libs/libavif                   dav1d
 media-libs/libvpx                    postproc
 media-video/mpv                      -libmpv sixel -pulseaudio -uchardet -drm -alsa pipewire
 media-fonts/noto                     -extra
 app-misc/fastfetch                   drm elf
+media-libs/libplacebo                libdovi
 app-emulation/qemu                   -oss -pulseaudio -vnc -png -jpeg
 net-misc/aria2                       adns bittorrent
 www-client/firefox                   system-png system-pipewire eme-free hwaccel openh264 wasm-sandbox 
@@ -31,8 +33,6 @@ sys-apps/busybox                     -pam static
 virtual/libcrypt                     static-libs
 sys-libs/libxcrypt                   static-libs
 dev-lang/rust-bin                    rust-src rust-analyzer
-games-misc/fortune-mod               offensive
-games-misc/fortune-mod-kernelcookies offensive
 net-libs/gnutls                      pkcs11
 sys-apps/iproute2                    -iptables
 sys-kernel/linux-firmware            -initramfs savedconfig
@@ -49,15 +49,16 @@ gui-wm/sway                          X -swaybar -swaynag
 gui-libs/wlroots                     X lcms
 x11-base/xwayland                    libei
 media-libs/freetype                  harfbuzz
-media-gfx/darktable                  gphoto2
+media-gfx/darktable                  gphoto2 jpegxl avif webp jpeg2k
+media-gfx/exiv2                      jpegxl
+media-libs/tiff                      jpeg libdeflate
+x11-libs/gdk-pixbuf                  jpeg tiff gif
 xfce-base/thunar                     -trash-panel-plugin
 xfce-base/tumbler                    jpeg raw
 media-libs/libopenraw                gtk
-x11-libs/gdk-pixbuf                  jpeg tiff
 media-libs/libgphoto2                CAMERAS: -* ptp2
 sys-auth/seatd                       server
 games-util/game-device-udev-rules    -acl
-media-sound/quodlibet                gstreamer
 app-emacs/emacs-common               gui gsettings
 app-editors/emacs                    gui gtk cairo harfbuzz png jpeg gif svg webp tiff tree-sitter sqlite libxml2 gsettings gfile
 sys-apps/smartmontools               -daemon

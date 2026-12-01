@@ -11,8 +11,6 @@ app-misc/jq
 app-misc/keyd
 app-misc/nhttp
 app-misc/tmux
-app-misc/tty-clock
-app-misc/vufetch
 app-portage/eix
 app-portage/gentoolkit
 app-shells/zsh
@@ -26,10 +24,8 @@ dev-python/python-lsp-server
 dev-util/xxd
 dev-vcs/git
 games-action/prismlauncher
-games-arcade/supertux
 games-misc/cowsay
 games-util/steam-launcher
-gui-apps/foot
 gui-apps/fuzzel
 gui-apps/grim
 gui-apps/slurp
@@ -39,6 +35,7 @@ gui-apps/tuigreet
 gui-apps/wl-clipboard
 gui-apps/wtype
 gui-libs/xdg-desktop-portal-wlr
+gui-terms/foot
 gui-wm/sway
 mail-mta/proton-mail-bridge
 media-fonts/noto
@@ -46,11 +43,11 @@ media-fonts/noto-cjk
 media-fonts/noto-emoji
 media-gfx/darktable
 media-gfx/gphotofs
-media-gfx/zbar
 media-libs/mesa
 media-sound/cava
 media-sound/nusic
 media-sound/playerctl
+media-video/gpu-screen-recorder
 media-video/mediainfo
 media-video/mpv
 media-video/pipewire
@@ -59,8 +56,8 @@ net-im/discord
 net-misc/chrony
 net-misc/curl
 net-misc/dhcpcd
+net-misc/minidlna
 net-wireless/bluez
-sys-apps/bat
 sys-apps/eza
 sys-apps/flatpak
 sys-apps/ninit
