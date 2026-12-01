@@ -7,16 +7,18 @@ import sys
 
 BASE = "#181818"
 BG = "#282828"
-FG = "#d4d4d4"
-TEXT = "#d4d4d4"
-ACCENT = "#007acc"
-TEXT_SEL = "#264f78"
-LINK = "#3794ff"
-WARNING = "#cca700"
-ERROR = "#f14c4c"
-SUCCESS = "#6a9955"
-SUCCESS_FILL = "#4a7f00"
-DESTR = "#a41511"
+FG = "#e4e4ef"
+TEXT = "#e4e4ef"
+ACCENT = "#565f73"
+HOVER = "#484848"
+ROW_HOVER = "#1e1e1e"
+TEXT_SEL = "#484848"
+LINK = "#96a6c8"
+WARNING = "#cc8c3c"
+ERROR = "#f43841"
+SUCCESS = "#73c936"
+SUCCESS_FILL = "#73c936"
+DESTR = "#c73c3f"
 SQUARE = "--round" not in sys.argv[1:]
 LIB = "/usr/lib64/libgtk-3.so.0"
 RES = "/org/gtk/libgtk/theme/Adwaita"
@@ -147,7 +149,48 @@ RGBA = {
 	(204, 0, 0): ERROR,
 }
 
+FLAT = (
+	("#1b1b1b linear-gradient(to top, #262626, #2b2b2b)", BASE),
+	("#15539e linear-gradient(to top, #185cb0, #1961b9)", ACCENT),
+	("linear-gradient(to top, #323232 2px, #353535)", "image(%s)" % BG),
+	("linear-gradient(to top, #323232, #373737 1px)", "image(%s)" % HOVER),
+	("linear-gradient(to top, #070707 25%, #1b1b1b 50%)", "image(%s)" % BORDERS),
+	("linear-gradient(to top, #155099 2px, #15539e)", "image(%s)" % ACCENT),
+	("linear-gradient(to top, #155099, #1655a2 1px)", "image(%s)" % lighten(ACCENT, 6)),
+	("linear-gradient(to top, #ae151c 2px, #b2161d)", "image(%s)" % DESTR),
+	("linear-gradient(to top, #ae151c, #b7161d 1px)", "image(%s)" % lighten(DESTR, 6)),
+	("linear-gradient(to bottom, #3c3c3c 20%, #353535 90%)", "image(%s)" % BG),
+	("linear-gradient(to bottom, #444444 20%, #3a3a3a 90%)", "image(%s)" % HOVER),
+	("linear-gradient(to bottom, #424242 20%, #353535 90%)", "image(%s)" % BG),
+	("linear-gradient(to bottom, #4c4c4c 10%, #3f3f3f 90%)", "image(%s)" % HOVER),
+	("linear-gradient(to bottom, #1f76e1 20%, #1b6acb 90%)", "image(%s)" % lighten(ACCENT, 10)),
+	("linear-gradient(to bottom, #3181e3 10%, #1e74dd 90%)", "image(%s)" % lighten(ACCENT, 15)),
+	("linear-gradient(to bottom, #2d2d2d 20%, #262626 90%)", "image(%s)" % BG),
+	("linear-gradient(to bottom, #353535 20%, #2b2b2b 90%)", "image(%s)" % HOVER),
+)
+
+BEVEL = (
+	"inset 0 1px rgba(255, 255, 255, 0.02), 0 1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.07)",
+	"inset 0 1px rgba(255, 255, 255, 0.02), 0 1px 2px rgba(0, 0, 0, 0.07)",
+	"inset 0 1px rgba(238, 238, 236, 0.07)",
+	"inset 0 1px rgba(29, 88, 161, 0.535)",
+	"inset 0 1px rgba(32, 91, 162, 0.442)",
+)
+
 KEEP_WHITE = (".osd", "suggested-action", "destructive-action", "app-notification", "touch-selection", "magnifier", "printdialog")
+
+def flatten(line):
+	held = []
+	for src, dst in FLAT:
+		if src in line:
+			line = line.replace(src, "\0%d\0" % len(held))
+			held.append(dst)
+
+	for src in BEVEL:
+		line = line.replace(", " + src, "").replace(": %s;" % src, ": none;")
+
+	line = re.sub(r"(text-shadow|-gtk-icon-shadow): 0 -1px rgba\(0, 0, 0, [0-9.]+\);", r"\1: none;", line)
+	return line, held
 
 def sub_hex(m):
 	return HEX.get(m.group(1).lower(), m.group(0))
@@ -174,6 +217,7 @@ def convert(line):
 	if "slider-horz-scale" in line or "slider-vert-scale" in line:
 		return None
 
+	line, held = flatten(line)
 	sel = line.split("{", 1)[0]
 	if not any(k in sel for k in KEEP_WHITE):
 		line = re.sub(r"\bwhite\b", TEXT, line)
@@ -183,6 +227,9 @@ def convert(line):
 	if SQUARE:
 		line = re.sub(r"(border|outline)-radius: ([^;]+);", squash, line)
 
+	for i, dst in enumerate(held):
+		line = line.replace("\0%d\0" % i, dst)
+
 	if line.startswith("@define-color text_view_bg "):
 		return "@define-color text_view_bg %s;" % BASE
 
@@ -191,7 +238,11 @@ def convert(line):
 EXTRA = """
 label selection, entry selection, spinbutton selection, textview text selection, textview text selection:focus, textview text:selected, textview text:selected:focus { background-color: %(sel)s; color: #ffffff; }
 label:backdrop selection, entry:backdrop selection, textview text:backdrop selection, textview text:backdrop:selected { background-color: %(sel)s; color: #ffffff; }
-""" % {"sel": TEXT_SEL}
+treeview.view > treeview.view:hover:not(:selected):not(:backdrop), row.activatable:hover:not(:selected):not(:backdrop) { background-color: %(hover)s; }
+row.activatable:selected:hover { background-color: %(accent)s; }
+.sidebar { background-color: %(base)s; }
+.sidebar:backdrop { background-color: %(base_bd)s; }
+""" % {"sel": TEXT_SEL, "hover": ROW_HOVER, "accent": ACCENT, "base": BASE, "base_bd": BASE_BD}
 
 def extract(name):
 	data = subprocess.run(["gresource", "extract", LIB, RES + "/" + name], check=True, capture_output=True).stdout

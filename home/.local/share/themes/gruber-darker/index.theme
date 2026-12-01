@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=gruber-darker
+Comment=adwaita dark recolored to the gruber-darker palette, flat fills
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=gruber-darker
+MetacityTheme=gruber-darker
+IconTheme=Adwaita
+CursorTheme=macOS
