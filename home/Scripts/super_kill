@@ -1,0 +1,3 @@
+#!/bin/sh
+pid=$(swaymsg -t get_tree | jq '.. | select(.focused? == true) | .pid // empty')
+[ -n "$pid" ] && kill -9 "$pid"
